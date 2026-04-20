@@ -6,20 +6,17 @@
 - Test style: `POM (Page Object Model)` + `test.step()` structured scenarios
 
 ## Setup Commands
-- Install dependencies: `npm install`
+- Install dependencies: `npm.cmd install`
 - Install Playwright browsers: `npx.cmd playwright install`
 
 ## Execution Commands
-- Run all tests: `npx.cmd playwright test`
-- Run Chromium suite: `npx.cmd playwright test --project=chromium`
-- Run login spec only: `npx.cmd playwright test tests/login.spec.ts --project=chromium`
-- Run create hotel spec only: `npx.cmd playwright test tests/createHotel.spec.ts --project=chromium`
+- Run full suite: `npm.cmd run test`
+- Run Chromium only: `npm.cmd run test:chrome`
+- Run headed Chromium: `npm.cmd run test:headed`
+- Run Login spec only: `npx.cmd playwright test tests/Login/LoginPageFunctionality.Spec.ts --project=chromium`
+- Run CreateHotel spec only: `npx.cmd playwright test tests/CreateHotel/CreateHotelPageFunctionality.Spec.ts --project=chromium`
+- Run specific test case by TC number: `npx.cmd playwright test --project=chromium --grep "TC_NO_0147"`
 - Show report: `npx.cmd playwright show-report`
-
-## Google Sheet Commands
-- Sync master automation sheet: `npm run sheet:sync`
-- Push run results to a new run tab: `npm run sheet:results`
-- Run chromium tests + update results tab: `npm run test:and:sync`
 
 ## Test Authoring Rules
 - Keep test IDs in title format: `TC_NO_XXXX: <description>`
@@ -56,3 +53,4 @@
   - commands executed
   - pass/fail summary
 - If partially complete, clearly list remaining gaps and next command to run.
+

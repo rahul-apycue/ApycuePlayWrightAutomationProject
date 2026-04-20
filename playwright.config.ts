@@ -21,9 +21,12 @@ export default defineConfig({
     // ==================== TEST DISCOVERY ====================
     // Where to find test files
     testDir: './tests',
+    testMatch: /.*\.(spec|Spec)\.ts/,
 
     // Run tests in parallel for speed
     fullyParallel: true,
+    
+    //fullyParallel: false,
 
     // Fail CI build if you accidentally left test.only in code
     forbidOnly: !!process.env.CI,
@@ -34,7 +37,9 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
 
     // Number of parallel workers (CI = 1 to avoid race conditions)
-    workers: process.env.CI ? 1 : undefined,
+   workers: process.env.CI ? 1 : undefined,
+    // workers: 1,
+
 
     // ==================== TIMEOUT SETTINGS ====================
     // Maximum time one test can run (60s) — useful for slow pages or API calls
@@ -126,3 +131,4 @@ export default defineConfig({
     // Where to store test artifacts (screenshots, videos, traces)
     outputDir: 'test-results/',
 });
+

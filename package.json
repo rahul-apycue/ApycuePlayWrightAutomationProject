@@ -5,19 +5,19 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
+    "test:backoffice": "playwright test tests/BackOfficeTestScript",
+    "test:hotel-login": "playwright test tests/HotelLoginTestScript",
     "test:chrome": "playwright test --project=chromium",
+    "test:backoffice:chrome": "playwright test tests/BackOfficeTestScript --project=chromium",
+    "test:hotel-login:chrome": "playwright test tests/HotelLoginTestScript --project=chromium",
     "test:firefox": "playwright test --project=firefox",
     "test:webkit": "playwright test --project=webkit",
     "test:headed": "playwright test --headed --project=chromium",
+    "test:backoffice:headed": "playwright test tests/BackOfficeTestScript --headed --project=chromium",
+    "test:hotel-login:headed": "playwright test tests/HotelLoginTestScript --headed --project=chromium",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug --project=chromium",
-    "report": "playwright show-report",
-    "sheet:setup": "node scripts/addAllSheetColumn.js",
-    "sheet:sync": "node scripts/syncSheet.js",
-    "sheet:highlight": "node scripts/highlightAutomated.js",
-    "sheet:results": "node scripts/updateResults.js",
-    "sheet:all": "node scripts/syncSheet.js && node scripts/highlightAutomated.js",
-    "test:and:sync": "playwright test --project=chromium && node scripts/updateResults.js"
+    "report": "playwright show-report"
   },
   "keywords": [],
   "author": "",
@@ -27,8 +27,5 @@
     "@playwright/test": "^1.59.1",
     "@types/node": "^25.5.2",
     "dotenv": "^17.4.1"
-  },
-  "dependencies": {
-    "googleapis": "^171.4.0"
   }
 }
