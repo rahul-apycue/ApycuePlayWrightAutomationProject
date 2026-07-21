@@ -1,6 +1,7 @@
 
 # Secrets — NEVER upload this to Git
 .env
+playwrighttestsheet-*.json
 
 # Playwright
 node_modules/
