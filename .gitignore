@@ -10,3 +10,6 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 
+# Cross-worker OTP mailbox lock (see tests/HotelLoginTestScript/shared/otp-mutex.ts)
+**/.otp-lock/
+

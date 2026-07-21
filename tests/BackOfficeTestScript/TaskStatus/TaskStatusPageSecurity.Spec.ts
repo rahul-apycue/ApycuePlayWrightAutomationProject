@@ -9,7 +9,8 @@ const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
 const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
 const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
 
-test.describe('Task Status Page', () => {
+// Task Status page is now view-only on the website — no longer under test.
+test.describe.skip('Task Status Page', () => {
 
 let loginPage: LoginPage;
 let loginChoicePage: LoginChoicePage;

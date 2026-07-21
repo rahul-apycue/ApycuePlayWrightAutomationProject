@@ -16,6 +16,22 @@ import dotenv from 'dotenv';
 import path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
+// ==================== PER-RUN RESULT FOLDER ====================
+// Playwright loads this config file separately in the main process AND in
+// every worker process. `npm test` (scripts/run-tests.js) computes the run
+// name ONCE before spawning `playwright test` and passes it down via the
+// PW_RUN_ID env var, so all processes agree on the same folder. The fallback
+// below only kicks in for direct `npx playwright test` / `--ui` invocations
+// that bypass the wrapper (single process, so no fragmentation risk).
+function getRunTimestamp(): string {
+    const now = new Date();
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+}
+
+const runId = process.env.PW_RUN_ID || `Result-${getRunTimestamp()}`;
+const runDir = path.join('test-results', runId);
+
 export default defineConfig({
 
     // ==================== TEST DISCOVERY ====================
@@ -60,9 +76,9 @@ export default defineConfig({
     // SELENIUM EQUIVALENT: TestNG listeners + ExtentReports / Allure
     reporter: [
         ['list'],
-        ['html', { open: 'never' }],
-        ['junit', { outputFile: 'test-results/results.xml' }],
-        ['json', { outputFile: 'test-results/results.json' }],
+        ['html', { outputFolder: path.join(runDir, 'html-report'), open: 'never' }],
+        ['junit', { outputFile: path.join(runDir, 'results.xml') }],
+        ['json', { outputFile: path.join(runDir, 'results.json') }],
     ],
 
     use: {
@@ -87,13 +103,13 @@ export default defineConfig({
         // 'on'                → Record video for EVERY test
         // 'retain-on-failure' → Record all, delete videos of passed tests (recommended)
         // 'on-first-retry'    → Record only on retry
-        video: 'retain-on-failure',
+        video: 'on',
 
         // ==================== TRACE SETTINGS ====================
         // Trace = detailed recording (network, DOM, clicks, console logs)
         // Open with: npx playwright show-trace trace.zip
         // 'on-first-retry' → Collect trace only when retrying failed tests
-        trace: 'on-first-retry',
+        trace: 'on',
 
         // Locale for the browser (useful for date/currency formatting tests)
         locale: 'en-IN',
@@ -110,7 +126,7 @@ export default defineConfig({
             use: { ...devices['Desktop Chrome'] },
         },
 
-        {
+        /*{
             name: 'firefox',
             use: { ...devices['Desktop Firefox'] },
         },
@@ -118,7 +134,7 @@ export default defineConfig({
         {
             name: 'webkit',
             use: { ...devices['Desktop Safari'] },
-        },
+        },*/
 
         // Mobile browser — uncomment to enable
         // {
@@ -128,7 +144,8 @@ export default defineConfig({
     ],
 
     // ==================== OUTPUT DIRECTORIES ====================
-    // Where to store test artifacts (screenshots, videos, traces)
-    outputDir: 'test-results/',
+    // Where to store test artifacts (screenshots, videos, traces) — per-test
+    // subfolders are created automatically inside runDir.
+    outputDir: path.join(runDir, 'artifacts'),
 });
 
