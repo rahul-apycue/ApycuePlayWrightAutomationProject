@@ -1,6 +1,7 @@
 
 # Secrets — NEVER upload this to Git
 .env
+playwrighttestsheet-*.json
 
 # Playwright
 node_modules/
@@ -9,3 +10,7 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Cross-worker OTP mailbox lock (see tests/HotelLoginTestScript/shared/otp-mutex.ts)
+**/.otp-lock/
+

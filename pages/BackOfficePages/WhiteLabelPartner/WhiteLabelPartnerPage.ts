@@ -1,0 +1,152 @@
+﻿import { Page, Locator } from '@playwright/test';
+
+/**
+ * Page Object Model for WhiteLabelPartnerPage interactions and locators.
+ */
+export class WhiteLabelPartnerPage {
+
+    private page: Page;
+
+    private pageHeading: Locator;
+    private searchInput: Locator;
+    private partnerTable: Locator;
+    private addPartnerButton: Locator;
+    private noResultsMessage: Locator;
+    private createFormHeading: Locator;
+    private editFormHeading: Locator;
+    private businessNameInput: Locator;
+    private contactNameInput: Locator;
+    private emailInput: Locator;
+    private phoneInput: Locator;
+    private websiteInput: Locator;
+    private fullAddressInput: Locator;
+    private countryCombobox: Locator;
+    private stateInput: Locator;
+    private zipCodeInput: Locator;
+    private createWhiteLabelButton: Locator;
+    private saveChangesButton: Locator;
+    private formSubmitButton: Locator;
+    private formCancelButton: Locator;
+
+    constructor(page: Page) {
+        this.page = page;
+
+        this.pageHeading = page.getByRole('heading', { name: /Manage White Labels|White Label Partner|Partners/i });
+        this.searchInput = page.getByRole('textbox', { name: /Search/i }).first();
+        this.partnerTable = page.locator('table, [role="table"], [class*="table"]').first();
+        this.addPartnerButton = page.getByRole('button', { name: /Add|Create|New Partner/i });
+        this.noResultsMessage = page.getByText(/No partners|No results|No data|No white labels found/i).first();
+        this.createFormHeading = page.getByRole('heading', { name: /Create White Label|Create New White Label/i }).first();
+        this.editFormHeading = page.getByRole('heading', { name: /Edit White Label|Update White Label/i }).first();
+        this.businessNameInput = page.getByLabel(/Business Name/i).first();
+        this.contactNameInput = page.getByLabel(/Contact Name/i).first();
+        this.emailInput = page.getByLabel(/^Email/i).first();
+        this.phoneInput = page.getByLabel(/^Phone/i).first();
+        this.websiteInput = page.getByLabel(/Website/i).first();
+        this.fullAddressInput = page.getByLabel(/Full Address/i).first();
+        this.countryCombobox = page.locator('label').filter({ hasText: /^Country\s*\*?$/i }).locator('xpath=following::*[@role="combobox" or self::select][1]').first();
+        this.stateInput = page.getByLabel(/State/i).first();
+        this.zipCodeInput = page.getByLabel(/Zip Code/i).first();
+        this.createWhiteLabelButton = page.getByRole('button', { name: /^Create White Label$/i }).first();
+        this.saveChangesButton = page.getByRole('button', { name: /^Save Changes$|^Update White Label$/i }).first();
+        this.formSubmitButton = page.getByRole('button', { name: /^(Create White Label|Save Changes|Update White Label)$/i }).first();
+        this.formCancelButton = page.getByRole('button', { name: /^Cancel$/i }).first();
+    }
+
+    async goto() {
+        await this.page.goto('/backoffice/white-labels');
+    }
+
+    async searchPartner(query: string) {
+        await this.searchInput.fill(query);
+        await this.page.waitForTimeout(2000);
+    }
+
+    async clearSearch() {
+        await this.searchInput.clear();
+        await this.page.waitForTimeout(1000);
+    }
+
+    async waitForListContent(timeout = 20000) {
+        await this.page.waitForLoadState('domcontentloaded');
+        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
+        const start = Date.now();
+        while (Date.now() - start < timeout) {
+            const hasRows = await this.getTableRows().count().then(c => c > 0).catch(() => false);
+            const hasTable = await this.partnerTable.isVisible().catch(() => false);
+            const hasNoResults = await this.noResultsMessage.isVisible().catch(() => false);
+            if (hasRows || hasTable || hasNoResults) {
+                return;
+            }
+            await this.page.waitForTimeout(400);
+        }
+    }
+
+    async waitForFormContent(timeout = 20000) {
+        const start = Date.now();
+        while (Date.now() - start < timeout) {
+            const createVisible = await this.createFormHeading.isVisible().catch(() => false);
+            const editVisible = await this.editFormHeading.isVisible().catch(() => false);
+            const businessVisible = await this.businessNameInput.isVisible().catch(() => false);
+            const submitVisible = await this.formSubmitButton.isVisible().catch(() => false);
+            if (((createVisible || editVisible) && submitVisible) || businessVisible) {
+                return;
+            }
+            await this.page.waitForTimeout(400);
+        }
+    }
+
+    async selectComboboxOption(combobox: Locator, optionText: string) {
+        await combobox.click();
+        const option = this.page.getByRole('option', { name: new RegExp(`^${optionText}$`, 'i') }).first();
+        if (await option.isVisible().catch(() => false)) {
+            await option.click();
+        } else {
+            await this.page.keyboard.press('ArrowDown');
+            await this.page.keyboard.press('Enter');
+        }
+    }
+
+    getPageHeading() { return this.pageHeading; }
+    getSearchInput() { return this.searchInput; }
+    getPartnerTable() { return this.partnerTable; }
+    getAddPartnerButton() { return this.addPartnerButton; }
+    getNoResultsMessage() { return this.noResultsMessage; }
+    getCreateFormHeading() { return this.createFormHeading; }
+    getEditFormHeading() { return this.editFormHeading; }
+    getBusinessNameInput() { return this.businessNameInput; }
+    getContactNameInput() { return this.contactNameInput; }
+    getEmailInput() { return this.emailInput; }
+    getPhoneInput() { return this.phoneInput; }
+    getWebsiteInput() { return this.websiteInput; }
+    getFullAddressInput() { return this.fullAddressInput; }
+    getCountryCombobox() { return this.countryCombobox; }
+    getStateInput() { return this.stateInput; }
+    getZipCodeInput() { return this.zipCodeInput; }
+    getCreateWhiteLabelButton() { return this.createWhiteLabelButton; }
+    getSaveChangesButton() { return this.saveChangesButton; }
+    getFormSubmitButton() { return this.formSubmitButton; }
+    getFormCancelButton() { return this.formCancelButton; }
+
+    getTableRows() {
+        return this.page.locator('table tbody tr, [role="row"]');
+    }
+
+    getEditButtons() {
+        return this.page.getByRole('button', { name: /Edit/i });
+    }
+
+    getDeactivateButtons() {
+        return this.page.getByRole('button', { name: /^Deactivate$/i });
+    }
+
+    getReactivateButtons() {
+        return this.page.getByRole('button', { name: /^Reactivate$/i });
+    }
+
+    getRowByText(text: string) {
+        const safe = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return this.page.locator('table tbody tr').filter({ has: this.page.getByText(new RegExp(safe, 'i')) }).first();
+    }
+}
+
