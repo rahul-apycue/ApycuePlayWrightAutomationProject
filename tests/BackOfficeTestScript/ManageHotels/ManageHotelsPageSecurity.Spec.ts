@@ -25,6 +25,30 @@ test.beforeEach(async ({ page }) => {
 
 test.describe('Manage Hotels - Security Tests', () => {
 
+    // ========== TC_NO_0586 =====================
+    // TC_NO_0586 = Verify restricted user CAN access Manage Hotels page
+    // Priority   = High
+    // Per TC_NO_0049 (Dashboard), the "Manage Hotels" menu is one of the ones a restricted
+    // user IS permitted to see — unlike Manage Reseller / User Management, which are admin-only.
+    // =========================================
+    test('TC_NO_0586: Verify restricted user CAN access Manage Hotels page', async ({ page }) => {
+        await test.step('Login as restricted user', async () => {
+            await loginPage.goto();
+            await loginPage.login(RESTRICTED_EMAIL, RESTRICTED_PASSWORD);
+            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
+            await loginChoicePage.clickBackOfficeLogin();
+        });
+        await test.step('Verify Manage Hotels menu is visible for restricted user', async () => {
+            await expect(dashboardPage.getManageHotelsMenu()).toBeVisible();
+        });
+        await test.step('Click Manage Hotels menu', async () => {
+            await dashboardPage.getManageHotelsMenu().click();
+        });
+        await test.step('Verify restricted user can access the page', async () => {
+            await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
+        });
+    });
+
     // ========== TC_NO_0156 =====================
     // TC_NO_0156 = Verify unauthenticated user cannot access Manage Hotels via direct URL
     // Priority   = High

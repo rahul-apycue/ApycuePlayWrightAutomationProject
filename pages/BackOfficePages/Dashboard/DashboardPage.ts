@@ -11,7 +11,7 @@ export class DashboardPage {
     private dashboardSubtext: Locator;
     private backButton: Locator;
     private profileButton: Locator;
-
+        
     // Profile hover card popup elements
     private profileName: Locator;
     private profileLogoutButton: Locator;

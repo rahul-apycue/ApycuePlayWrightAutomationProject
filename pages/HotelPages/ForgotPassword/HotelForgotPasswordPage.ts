@@ -34,6 +34,8 @@ export class HotelForgotPasswordPage {
     private numberRequirement: Locator;
     private lowercaseRequirement: Locator;
     private uppercaseRequirement: Locator;
+    private newPasswordToggle: Locator;
+    private confirmPasswordToggle: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -70,6 +72,17 @@ export class HotelForgotPasswordPage {
         this.numberRequirement = page.getByText(/At least 1 number/i);
         this.lowercaseRequirement = page.getByText(/At least 1 lowercase letter/i);
         this.uppercaseRequirement = page.getByText(/At least 1 uppercase letter/i);
+        // Confirmed live 2026-07-24: each requirement is one element whose full text is
+        // "<icon glyph> <requirement text> - Requirement met|not met" — no distinguishing
+        // CSS class, so "met" vs "not met" is read from the trailing text, not styling.
+        this.newPasswordToggle = page.locator('input[name="newPassword"] ~ div span.material-symbols-outlined, input[name="newPassword"] ~ span.material-symbols-outlined').first();
+        this.confirmPasswordToggle = page.locator('input[name="confirmPassword"] ~ div span.material-symbols-outlined, input[name="confirmPassword"] ~ span.material-symbols-outlined').first();
+    }
+
+    /** Reads whether a requirement checklist item (e.g. getLengthRequirement()) is currently met. */
+    async isRequirementMet(requirement: Locator): Promise<boolean> {
+        const text = await requirement.innerText();
+        return /Requirement met/i.test(text);
     }
 
     /** Open the Forgot Password page with retry to handle transient network resets. */
@@ -193,4 +206,6 @@ export class HotelForgotPasswordPage {
     getNumberRequirement() { return this.numberRequirement; }
     getLowercaseRequirement() { return this.lowercaseRequirement; }
     getUppercaseRequirement() { return this.uppercaseRequirement; }
+    getNewPasswordToggle() { return this.newPasswordToggle; }
+    getConfirmPasswordToggle() { return this.confirmPasswordToggle; }
 }

@@ -115,6 +115,101 @@ test.describe('Manage Media - Functional Tests', () => {
         const hasGrid = await manageMediaPage.getMediaGrid().isVisible().catch(() => false);
         expect(hasEmptyTitle || hasGrid).toBeTruthy();
     });
+
+    // ========== TC_NO_0618 =====================
+    // TC_NO_0618 = Verify uploading a new image adds it to the media grid
+    // Priority   = High
+    // Confirmed live 2026-07-24: selecting a hotel, then a category, then a subcategory reveals
+    // a dropzone ("Select Image" / "Choose from Library"). A file staged via the hidden file
+    // input must be committed with a separate "Upload" button before it persists. This test
+    // uploads a small inline-generated PNG (no binary fixture needed) and cleans up the exact
+    // image it added at the end. Per-image checkboxes only appear on real mouse hover (CSS
+    // opacity-0 until :hover), which is unreliable to target individually in automation, so
+    // "Select All" is used for cleanup — safe here ONLY because the subcategory is confirmed
+    // empty (0 pre-existing images) before uploading, so Select All can never touch any of the
+    // hotel's real media. If it isn't empty, the test skips the delete step rather than risk it.
+    // =========================================
+    test('TC_NO_0618: Verify uploading a new image adds it to the media grid', async ({ page }) => {
+        const pngBuffer = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            'base64'
+        );
+
+        await test.step('Select the test hotel, a category, and a subcategory', async () => {
+            await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
+            await page.waitForTimeout(1200);
+            await manageMediaPage.getVisibleOptions().first().click();
+            await page.waitForTimeout(1500);
+            await manageMediaPage.selectCategoryAndSubcategory('Room Types', 'Club Room');
+        });
+
+        const countBefore = await manageMediaPage.getMediaCount();
+        test.skip(countBefore !== 0, 'Club Room subcategory is not empty — skipping to avoid touching real media via Select All');
+
+        await test.step('Upload a new image and verify a success toast', async () => {
+            await manageMediaPage.uploadImage(`qa-upload-${Date.now()}.png`, 'image/png', pngBuffer);
+            const toast = page.locator('[data-sonner-toast], [role="alert"]').first();
+            await expect(toast).toContainText(/uploaded successfully/i, { timeout: 10000 });
+        });
+
+        await test.step('Verify the media count increased by exactly one', async () => {
+            const countAfter = await manageMediaPage.getMediaCount();
+            expect(countAfter).toBe(1);
+        });
+
+        await test.step('Clean up: delete the image just uploaded, restoring the empty bucket', async () => {
+            await manageMediaPage.selectAllImages();
+            await manageMediaPage.deleteSelectedImages();
+            const countRestored = await manageMediaPage.getMediaCount();
+            expect(countRestored).toBe(0);
+        });
+    });
+
+    // ========== TC_NO_0619 =====================
+    // TC_NO_0619 = Verify deleting an uploaded image removes it from the media grid
+    // Priority   = High
+    // Confirmed live 2026-07-24: Delete is a two-click inline confirm (NOT a role="dialog") —
+    // the first click collapses the toolbar to just Cancel/Delete, and only the second click
+    // fires the actual delete mutation. Uploads its own disposable image first, into a
+    // subcategory confirmed empty beforehand (see TC_NO_0618's note on why Select All is only
+    // safe when the bucket starts empty). Uses a DIFFERENT subcategory than TC_NO_0618
+    // ("Deluxe Suite" vs "Club Room") so the two tests can't race each other when the suite
+    // runs with parallel workers.
+    // =========================================
+    test('TC_NO_0619: Verify deleting an uploaded image removes it from the media grid', async ({ page }) => {
+        const pngBuffer = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            'base64'
+        );
+
+        await test.step('Select the test hotel, a category, and a subcategory', async () => {
+            await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
+            await page.waitForTimeout(1200);
+            await manageMediaPage.getVisibleOptions().first().click();
+            await page.waitForTimeout(1500);
+            await manageMediaPage.selectCategoryAndSubcategory('Room Types', 'Deluxe Suite');
+        });
+
+        const countBefore = await manageMediaPage.getMediaCount();
+        test.skip(countBefore !== 0, 'Deluxe Suite subcategory is not empty — skipping to avoid touching real media via Select All');
+
+        await test.step('Upload a disposable image to delete', async () => {
+            await manageMediaPage.uploadImage(`qa-delete-${Date.now()}.png`, 'image/png', pngBuffer);
+            const toast = page.locator('[data-sonner-toast], [role="alert"]').first();
+            await expect(toast).toContainText(/uploaded successfully/i, { timeout: 10000 });
+            await expect.poll(() => manageMediaPage.getMediaCount()).toBe(1);
+        });
+
+        await test.step('Select it via Select All and delete it', async () => {
+            await manageMediaPage.selectAllImages();
+            await manageMediaPage.deleteSelectedImages();
+        });
+
+        await test.step('Verify the media count returned to zero', async () => {
+            const countAfter = await manageMediaPage.getMediaCount();
+            expect(countAfter).toBe(0);
+        });
+    });
 });
 
 });

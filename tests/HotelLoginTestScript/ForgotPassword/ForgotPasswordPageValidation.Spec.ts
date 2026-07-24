@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { HotelForgotPasswordPage } from '../../../pages/HotelPages/ForgotPassword/HotelForgotPasswordPage';
 import { waitForToastMessage } from '../shared/hotel-test-utils';
+import { fetchLatestOtp } from '../shared/otp-utils';
+import { withOtpLock } from '../shared/otp-mutex';
 
 const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
 const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
+const OTP_EMAIL = process.env.HOTEL_OTP_EMAIL!;
 
 test.describe('Hotel Forgot Password Page', () => {
 
@@ -150,6 +153,55 @@ test.describe('Hotel Forgot Password Page', () => {
                 await expect(page).toHaveURL(/\/forgot-password/);
                 await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
             });
+        });
+
+        // ========== TC_NO_0591 =====================
+        // TC_NO_0591 = Verify Update Password submission is blocked when any individual password
+        // policy requirement is unmet (length, number, uppercase, lowercase)
+        // Priority   = High
+        // Confirmed live 2026-07-24: the checklist reflects each rule ("Requirement met"/"not met")
+        // but the Update Password button is never disabled — the actual enforcement only shows up
+        // when clicking: the screen simply does not advance while any requirement is unmet, with
+        // no separate error banner. This test asserts that real enforcement, not just the checklist
+        // UI (which TC_NO_0493 already covers for the happy path). Never submits a real password
+        // change, so the account needs no restoration afterward.
+        // =========================================
+        test('TC_NO_0591: Verify Update Password submission is blocked when any individual policy requirement is unmet', async ({ page }) => {
+            test.setTimeout(120000);
+
+            await test.step('Reach the Set New Password screen with a real OTP', async () => {
+                await withOtpLock(async () => {
+                    const sinceDate = new Date();
+                    await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
+                    await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
+                    await forgotPasswordPage.clickVerifyAndContinue();
+                    const otp = await fetchLatestOtp(sinceDate, 60000);
+                    expect(otp).not.toBeNull();
+                    await forgotPasswordPage.submitOtp(otp!);
+                    await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+                });
+            });
+
+            const cases: Array<{ label: string; password: string; unmet: () => import('@playwright/test').Locator }> = [
+                { label: 'shorter than 8 characters', password: 'Ab1defg', unmet: () => forgotPasswordPage.getLengthRequirement() },
+                { label: 'missing a number', password: 'Abcdefgh', unmet: () => forgotPasswordPage.getNumberRequirement() },
+                { label: 'missing an uppercase letter', password: 'abcdefg1', unmet: () => forgotPasswordPage.getUppercaseRequirement() },
+                { label: 'missing a lowercase letter', password: 'ABCDEFG1', unmet: () => forgotPasswordPage.getLowercaseRequirement() },
+            ];
+
+            for (const c of cases) {
+                await test.step(`Password ${c.label} is rejected on submit`, async () => {
+                    await forgotPasswordPage.fillNewPassword(c.password);
+                    await forgotPasswordPage.fillConfirmPassword(c.password);
+                    expect(await forgotPasswordPage.isRequirementMet(c.unmet())).toBe(false);
+
+                    await forgotPasswordPage.clickUpdatePassword();
+                    await page.waitForTimeout(1200);
+                    // Still on the Set New Password screen — the change was not applied.
+                    await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
+                    await expect(forgotPasswordPage.getPasswordResetSuccessHeading()).not.toBeVisible();
+                });
+            }
         });
     });
 });

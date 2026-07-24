@@ -68,6 +68,83 @@ export class ManageMediaPage {
         }
     }
 
+    // ==================== CATEGORY / SUBCATEGORY + UPLOAD/DELETE ====================
+    // Confirmed live 2026-07-24: a hotel must be selected, then a category, then a
+    // subcategory, before the upload dropzone and media grid for that specific bucket appear.
+    getCategoryCombobox() {
+        return this.page.getByRole('combobox').first();
+    }
+
+    getSubcategoryCombobox() {
+        return this.page.getByRole('combobox').nth(1);
+    }
+
+    async selectCategoryAndSubcategory(category: string, subcategory: string) {
+        await this.getCategoryCombobox().click();
+        await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
+        await this.page.getByRole('option', { name: new RegExp(`^${category}$`, 'i') }).click();
+        await this.page.waitForTimeout(800);
+
+        await this.getSubcategoryCombobox().click();
+        await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
+        await this.page.getByRole('option', { name: new RegExp(`^${subcategory}$`, 'i') }).click();
+        await this.page.waitForTimeout(1200);
+    }
+
+    getSelectAllButton() {
+        return this.page.getByRole('button', { name: /^Select All/i });
+    }
+
+    // Parses "Select All (N)" into N; returns 0 if the button isn't present (empty bucket).
+    async getMediaCount(): Promise<number> {
+        const btn = this.getSelectAllButton();
+        if (!(await btn.isVisible().catch(() => false))) {
+            return 0;
+        }
+        const text = await btn.innerText();
+        const match = text.match(/\((\d+)\)/);
+        return match ? parseInt(match[1], 10) : 0;
+    }
+
+    getFileInput() {
+        return this.page.locator('input[type="file"]').first();
+    }
+
+    // Stages a file into the dropzone then commits it via the "Upload" button that appears.
+    async uploadImage(fileName: string, mimeType: string, buffer: Buffer) {
+        await this.getFileInput().setInputFiles({ name: fileName, mimeType, buffer });
+        await this.page.waitForTimeout(1500);
+        await this.page.getByRole('button', { name: /^Upload$/i }).click();
+        await this.page.waitForTimeout(2500);
+        // Confirmed live: the dropzone widget keeps its own "Reset" control visible for a beat
+        // after the commit, overlapping the grid's selection toolbar underneath it. Touching
+        // Select All / Delete before this clears intermittently hits the wrong control.
+        await this.page.getByRole('button', { name: /^Reset$/i }).waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+        await this.page.waitForTimeout(500);
+    }
+
+    // Deletes every currently selected image. Confirmed live: this is a two-click inline
+    // confirm, NOT a role="dialog" — the first "Delete" click collapses the toolbar down to
+    // just Cancel/Delete, and only the SECOND click actually fires the delete mutation.
+    async deleteSelectedImages() {
+        const deleteBtn = this.page.getByRole('button', { name: /^Delete$/i }).first();
+        await deleteBtn.click();
+        await this.page.waitForTimeout(600);
+        await deleteBtn.click();
+        await this.page.waitForTimeout(2000);
+    }
+
+    async selectAllImages() {
+        await this.getSelectAllButton().click();
+        await this.page.waitForTimeout(500);
+    }
+
+    // Per-image checkboxes are CSS opacity-0 until the card is hovered (only appear on real
+    // mouse hover, not on a plain click), which is unreliable to target individually in
+    // automation. "Select All" is the only reliable selection entry point — callers MUST
+    // confirm the bucket was empty (getMediaCount() === 0) before their own upload, so
+    // Select All can never end up touching any pre-existing, real hotel media.
+
     getPageHeading() { return this.pageHeading; }
     getUploadButton() { return this.uploadButton; }
     getMediaGrid() { return this.mediaGrid; }

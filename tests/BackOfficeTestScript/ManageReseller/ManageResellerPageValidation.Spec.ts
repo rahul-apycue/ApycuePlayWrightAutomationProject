@@ -35,6 +35,40 @@ test.describe('Manage Reseller - Validation Tests', () => {
         await manageResellerPage.waitForListContent(25000);
     });
 
+    async function fillResellerForm(data: {
+        businessName: string; contactName: string; email: string; phone: string;
+        website: string; fullAddress: string; state: string; zipCode: string;
+        commission: string; country: string;
+    }) {
+        await manageResellerPage.getBusinessNameInput().fill(data.businessName);
+        await manageResellerPage.getContactNameInput().fill(data.contactName);
+        await manageResellerPage.getEmailInput().fill(data.email);
+        await manageResellerPage.getPhoneInput().fill(data.phone);
+        await manageResellerPage.getWebsiteInput().fill(data.website);
+        await manageResellerPage.getFullAddressInput().fill(data.fullAddress);
+        if (await manageResellerPage.getCountryCombobox().isVisible().catch(() => false)) {
+            await manageResellerPage.selectComboboxOption(manageResellerPage.getCountryCombobox(), data.country);
+        }
+        await manageResellerPage.getStateInput().fill(data.state);
+        await manageResellerPage.getZipCodeInput().fill(data.zipCode);
+        await manageResellerPage.getCommissionInput().fill(data.commission);
+    }
+
+    function validResellerData(stamp: string) {
+        return {
+            businessName: `QA Validation Probe ${stamp}`,
+            contactName: `QA Contact ${stamp}`,
+            email: `qa.validation.${stamp}@examplemail.test`,
+            phone: '+91 7698427080',
+            website: 'https://example-validation.test',
+            fullAddress: '123 QA Street, Ujjain',
+            state: 'Madhya Pradesh',
+            zipCode: '456010',
+            commission: '10',
+            country: 'India',
+        };
+    }
+
     // ========== TC_NO_0387 =====================
     // TC_NO_0387 = Verify whitespace-only search does not break Manage Reseller page
     // Priority   = Medium
@@ -89,6 +123,110 @@ test.describe('Manage Reseller - Validation Tests', () => {
         const hasRequiredError = await page.getByText(/required|invalid|please enter/i).first().isVisible().catch(() => false);
         const stillOnCreateForm = await manageResellerPage.getCreateFormHeading().isVisible().catch(() => false);
         expect(invalidCount > 0 || hasRequiredError || stillOnCreateForm).toBeTruthy();
+    });
+
+    // ========== TC_NO_0601 =====================
+    // TC_NO_0601 = Verify Create Reseller form blocks submit on an invalid email format
+    // Priority   = High
+    // =========================================
+    test('TC_NO_0601: Verify Create Reseller form blocks submit on an invalid email format', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.waitForFormContent(25000);
+        await fillResellerForm({ ...validResellerData(stamp), email: 'not-an-email' });
+        await manageResellerPage.getCreateResellerButton().click();
+        await page.waitForTimeout(1500);
+        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0602 =====================
+    // TC_NO_0602 = Verify Create Reseller form blocks submit on an invalid website URL
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0602: Verify Create Reseller form blocks submit on an invalid website URL', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.waitForFormContent(25000);
+        await fillResellerForm({ ...validResellerData(stamp), website: 'not-a-url' });
+        await manageResellerPage.getCreateResellerButton().click();
+        await page.waitForTimeout(1500);
+        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0603 =====================
+    // TC_NO_0603 = Verify Create Reseller form blocks submit on an alphabetic phone number
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0603: Verify Create Reseller form blocks submit on an alphabetic phone number', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.waitForFormContent(25000);
+        await fillResellerForm({ ...validResellerData(stamp), phone: 'abcdefgh' });
+        await manageResellerPage.getCreateResellerButton().click();
+        await page.waitForTimeout(1500);
+        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0604 =====================
+    // TC_NO_0604 = Verify Create Reseller form blocks submit on a negative commission percentage
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0604: Verify Create Reseller form blocks submit on a negative commission percentage', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.waitForFormContent(25000);
+        await fillResellerForm({ ...validResellerData(stamp), commission: '-5' });
+        await manageResellerPage.getCreateResellerButton().click();
+        await page.waitForTimeout(1500);
+        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0605 =====================
+    // TC_NO_0605 = Verify Create Reseller form blocks submit on a commission percentage over 100
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0605: Verify Create Reseller form blocks submit on a commission percentage over 100', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.waitForFormContent(25000);
+        await fillResellerForm({ ...validResellerData(stamp), commission: '150' });
+        await manageResellerPage.getCreateResellerButton().click();
+        await page.waitForTimeout(1500);
+        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0606 =====================
+    // TC_NO_0606 = Verify Edit Reseller blocks Save Changes on an invalid email format
+    // Priority   = High
+    // Edits one of the dedicated shared QA test resellers. Since the invalid save is blocked
+    // (confirmed live), the underlying record is never actually modified — no restore needed.
+    // =========================================
+    test('TC_NO_0606: Verify Edit Reseller blocks Save Changes on an invalid email format', async ({ page }) => {
+        const RESELLER_NAME = 'QA Reseller 570160';
+        await manageResellerPage.searchReseller(RESELLER_NAME);
+        const row = manageResellerPage.getRowByText(RESELLER_NAME);
+        const editButton = row.getByRole('button', { name: /Edit/i });
+        await expect(editButton).toBeVisible();
+
+        await editButton.click();
+        await manageResellerPage.waitForFormContent(20000);
+        await expect(manageResellerPage.getEditFormHeading()).toBeVisible();
+        const originalEmail = await manageResellerPage.getEmailInput().inputValue();
+
+        await manageResellerPage.getEmailInput().fill('not-an-email');
+        await manageResellerPage.getSaveChangesButton().click();
+        await page.waitForTimeout(1500);
+
+        await expect(manageResellerPage.getEditFormHeading()).toBeVisible();
+        await expect(manageResellerPage.getEmailInput()).toHaveValue('not-an-email');
+
+        await manageResellerPage.getFormCancelButton().click();
+        await manageResellerPage.searchReseller(RESELLER_NAME);
+        // The record itself must remain untouched — the invalid edit was never saved.
+        await manageResellerPage.getRowByText(RESELLER_NAME).getByRole('button', { name: /Edit/i }).click();
+        await manageResellerPage.waitForFormContent(20000);
+        await expect(manageResellerPage.getEmailInput()).toHaveValue(originalEmail);
+        await manageResellerPage.getFormCancelButton().click();
     });
 });
 

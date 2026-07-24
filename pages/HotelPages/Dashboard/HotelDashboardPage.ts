@@ -10,12 +10,14 @@ export class HotelDashboardPage {
 
     private avatarButton: Locator;
     private logoutMenuItem: Locator;
+    private changePasswordMenuItem: Locator;
 
     constructor(page: Page) {
         this.page = page;
 
         this.avatarButton = page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'AU' });
         this.logoutMenuItem = page.getByRole('menuitem', { name: /Logout/i });
+        this.changePasswordMenuItem = page.getByRole('menuitem', { name: /Change Password/i });
     }
 
     async openAccountMenu() {
@@ -27,6 +29,12 @@ export class HotelDashboardPage {
         await this.logoutMenuItem.click();
     }
 
+    async openChangePassword() {
+        await this.openAccountMenu();
+        await this.changePasswordMenuItem.click();
+    }
+
     getAvatarButton() { return this.avatarButton; }
     getLogoutMenuItem() { return this.logoutMenuItem; }
+    getChangePasswordMenuItem() { return this.changePasswordMenuItem; }
 }

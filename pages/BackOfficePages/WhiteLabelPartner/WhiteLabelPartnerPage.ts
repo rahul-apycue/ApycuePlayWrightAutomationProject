@@ -148,5 +148,105 @@ export class WhiteLabelPartnerPage {
         const safe = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         return this.page.locator('table tbody tr').filter({ has: this.page.getByText(new RegExp(safe, 'i')) }).first();
     }
+
+    getRowDeactivateButton(row: Locator) {
+        return row.getByRole('button', { name: /^Deactivate$/i });
+    }
+
+    getRowReactivateButton(row: Locator) {
+        return row.getByRole('button', { name: /^Reactivate$/i });
+    }
+
+    // ==================== DEACTIVATE / REACTIVATE REASON MODAL ====================
+    // Same Radix dialog component as Manage Hotels / Resellers — confirmed live
+    // 2026-07-23: heading "Deactivate White Label" / "Reactivate White Label" (no emoji),
+    // exactly ONE combobox inside the dialog, placeholder "Select reason for
+    // (de)activation", buttons Cancel / Confirm (De|Re)activation / Close. The reason
+    // combobox is scoped to the dialog directly rather than counted via XPath.
+    getDialog() {
+        return this.page.getByRole('dialog');
+    }
+
+    getDeactivateDialogHeading() {
+        return this.getDialog().getByRole('heading', { name: /Deactivate White Label/i });
+    }
+
+    getReactivateDialogHeading() {
+        return this.getDialog().getByRole('heading', { name: /Reactivate White Label/i });
+    }
+
+    getDeactivateReasonCombobox() {
+        return this.getDialog().getByRole('combobox');
+    }
+
+    getReactivateReasonCombobox() {
+        return this.getDialog().getByRole('combobox');
+    }
+
+    getConfirmDeactivationButton() {
+        return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
+    }
+
+    getConfirmReactivationButton() {
+        return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
+    }
+
+    getDialogCancelButton() {
+        return this.getDialog().getByRole('button', { name: /^Cancel$/i });
+    }
+
+    // The dialog's "X" dismiss control (accessible name "Close"), separate from Cancel.
+    getDialogCloseButton() {
+        return this.getDialog().getByRole('button', { name: /^Close$/i });
+    }
+
+    getReasonOption(name: string | RegExp) {
+        return this.page.getByRole('option', { name });
+    }
+
+    // The free-text "Please specify" field (a textarea) that only appears once the "Other"
+    // reason is selected. Placeholder is "Enter specific reason for (de|re)activation...".
+    getSpecifyReasonInput() {
+        return this.getDialog().getByPlaceholder(/Enter specific reason/i);
+    }
+
+    // Selecting "Other" reveals a required "Please specify" textarea; confirming without filling
+    // it silently fails. Fill it with a test value, but only for the "Other" option.
+    private async fillSpecifyIfOther(reason: string) {
+        if (/^Other$/i.test(reason)) {
+            await this.getSpecifyReasonInput().fill('Testing Purpose');
+        }
+    }
+
+    async selectReasonAndConfirm(action: 'deactivate' | 'reactivate', reason: string) {
+        const combobox = action === 'deactivate' ? this.getDeactivateReasonCombobox() : this.getReactivateReasonCombobox();
+        await combobox.click();
+        await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
+        await this.getReasonOption(reason).click();
+        await this.fillSpecifyIfOther(reason);
+        const confirmButton = action === 'deactivate' ? this.getConfirmDeactivationButton() : this.getConfirmReactivationButton();
+        await confirmButton.click();
+        await this.page.waitForTimeout(1500);
+    }
+
+    // Picks an arbitrary (not hardcoded) reason and confirms; returns the picked label so
+    // the caller can assert against it. "Other" is now fully supported — when picked, its
+    // required "Please specify" free-text field is filled with a test value.
+    async selectAnyReasonAndConfirm(action: 'deactivate' | 'reactivate'): Promise<string> {
+        const combobox = action === 'deactivate' ? this.getDeactivateReasonCombobox() : this.getReactivateReasonCombobox();
+        await combobox.click();
+        const options = this.page.locator('[role="option"]');
+        await options.first().waitFor({ state: 'visible' });
+        const count = await options.count();
+        const index = Math.floor(Math.random() * count);
+        const pickedOption = options.nth(index);
+        const pickedReason = (await pickedOption.innerText()).trim();
+        await pickedOption.click();
+        await this.fillSpecifyIfOther(pickedReason);
+        const confirmButton = action === 'deactivate' ? this.getConfirmDeactivationButton() : this.getConfirmReactivationButton();
+        await confirmButton.click();
+        await this.page.waitForTimeout(1500);
+        return pickedReason;
+    }
 }
 

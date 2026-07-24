@@ -8,11 +8,11 @@ import {
 import { CreateHotelMasterPage } from '../../../pages/BackOfficePages/CreateHotel/CreateHotelPage';
 
 test.describe('Create Hotel - Security Tests', () => {
-    // ========== TC_NO_0133 =====================
-    // TC_NO_0133 = Verify XSS payload in Description field does not execute script
+    // ========== TC_NO_0644 =====================
+    // TC_NO_0644 = Verify XSS payload in Description field does not execute script
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0133: Verify XSS payload in Description field does not execute script', async ({ page }) => {
+    test('TC_NO_0644: Verify XSS payload in Description field does not execute script', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await navigateToEmptyFormViaExistingTenant(page, ctx);
@@ -39,11 +39,11 @@ test.describe('Create Hotel - Security Tests', () => {
         await expect(ctx.createHotelPage.getPageHeading()).not.toBeVisible();
     });
 
-    // ========== TC_NO_0339 =====================
-    // TC_NO_0339 = Verify XSS payload in Tenant Name field does not execute script
+    // ========== TC_NO_0645 =====================
+    // TC_NO_0645 = Verify XSS payload in Tenant Name field does not execute script
     // Priority   = High
     // =========================================
-    test('TC_NO_0339: Verify XSS payload in Tenant Name field does not execute script', async ({ page }) => {
+    test('TC_NO_0645: Verify XSS payload in Tenant Name field does not execute script', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.loginPage.goto();
@@ -64,11 +64,11 @@ test.describe('Create Hotel - Security Tests', () => {
         await expect(ctx.createHotelPage.getTenantNameInput()).toHaveValue(xssPayload);
     });
 
-    // ========== TC_NO_0340 =====================
-    // TC_NO_0340 = Verify direct URL to Search Hotel step follows configured access guard behavior
+    // ========== TC_NO_0646 =====================
+    // TC_NO_0646 = Verify direct URL to Search Hotel step follows configured access guard behavior
     // Priority   = High
     // =========================================
-    test('TC_NO_0340: Verify direct URL to Search Hotel step follows configured access guard behavior', async ({ page }) => {
+    test('TC_NO_0646: Verify direct URL to Search Hotel step follows configured access guard behavior', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         await page.context().clearCookies();
         await page.goto('/backoffice/create-hotel/hotel-google-search');
@@ -94,11 +94,11 @@ test.describe('Create Hotel - Security Tests', () => {
 });
 
 test.describe('Create Hotel - Hotel Search (Hotel Login) Security Tests', () => {
-    // ========== TC_NO_0147 =====================
-    // TC_NO_0147 = Verify direct URL access to Hotel Search page requires authentication
+    // ========== TC_NO_0647 =====================
+    // TC_NO_0647 = Verify direct URL access to Hotel Search page requires authentication
     // Priority   = High
     // =========================================
-    test('TC_NO_0147: Verify direct URL access to Hotel Search page requires authentication', async ({ page }) => {
+    test('TC_NO_0647: Verify direct URL access to Hotel Search page requires authentication', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await page.goto('/backoffice/hotel-search');
 
@@ -108,11 +108,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Security Tests', () => 
         expect(redirectedToLogin || has404 || !hasSearchInput).toBeTruthy();
     });
 
-    // ========== TC_NO_0148 =====================
-    // TC_NO_0148 = Verify user session remains active on Hotel Search page
+    // ========== TC_NO_0648 =====================
+    // TC_NO_0648 = Verify user session remains active on Hotel Search page
     // Priority   = High
     // =========================================
-    test('TC_NO_0148: Verify user session remains active on Hotel Search page', async ({ page }) => {
+    test('TC_NO_0648: Verify user session remains active on Hotel Search page', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
 
@@ -127,11 +127,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Security Tests', () => 
         await expect(page).toHaveURL(/\/backoffice\//);
     });
 
-    // ========== TC_NO_0149 =====================
-    // TC_NO_0149 = Verify pressing browser back from Hotel Search does not expose protected data
+    // ========== TC_NO_0649 =====================
+    // TC_NO_0649 = Verify pressing browser back from Hotel Search does not expose protected data
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0149: Verify pressing browser back from Hotel Search does not expose protected data', async ({ page }) => {
+    test('TC_NO_0649: Verify pressing browser back from Hotel Search does not expose protected data', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
 

@@ -19,17 +19,15 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 // ==================== PER-RUN RESULT FOLDER ====================
 // Playwright loads this config file separately in the main process AND in
 // every worker process. `npm test` (scripts/run-tests.js) computes the run
-// name ONCE before spawning `playwright test` and passes it down via the
+// ID ONCE before spawning `playwright test` and passes it down via the
 // PW_RUN_ID env var, so all processes agree on the same folder. The fallback
 // below only kicks in for direct `npx playwright test` / `--ui` invocations
 // that bypass the wrapper (single process, so no fragmentation risk).
-function getRunTimestamp(): string {
-    const now = new Date();
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
-}
+// require() (not import) because scripts/run-id.js is plain JS outside this
+// project's TS "include" list — see scripts/run-id.js for the actual scheme.
+const { computeRunId } = require('./scripts/run-id');
 
-const runId = process.env.PW_RUN_ID || `Result-${getRunTimestamp()}`;
+const runId: string = process.env.PW_RUN_ID || computeRunId(path.resolve(__dirname, 'test-results'));
 const runDir = path.join('test-results', runId);
 
 export default defineConfig({

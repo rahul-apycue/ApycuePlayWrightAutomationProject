@@ -11,11 +11,11 @@ import {
 import { CreateHotelMasterPage } from '../../../pages/BackOfficePages/CreateHotel/CreateHotelPage';
 
 test.describe('Create Hotel - Functionality Tests', () => {
-    // ========== TC_NO_0147 =====================
-    // TC_NO_0147 = Verify hotel creation succeeds when only mandatory fields are filled
+    // ========== TC_NO_0620 =====================
+    // TC_NO_0620 = Verify hotel creation succeeds when only mandatory fields are filled
     // Priority   = Medium
     // =========================================
-/*    test('TC_NO_0147: Verify hotel creation succeeds when only mandatory fields are filled', async ({ page }) => {
+/*    test('TC_NO_0620: Verify hotel creation succeeds when only mandatory fields are filled', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await navigateToFormViaNewTenant(page, ctx);
@@ -28,11 +28,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(ctx.hotelOnboarding.getSuccessSubText()).toBeVisible();
     });
 
-    // ========== TC_NO_0148 =====================
-    // TC_NO_0148 = Verify hotel creation with all fields and Find OTA URLs shows full success page
+    // ========== TC_NO_0621 =====================
+    // TC_NO_0621 = Verify hotel creation with all fields and Find OTA URLs shows full success page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0148: Verify hotel creation with all fields and Find OTA URLs shows full success page', async ({ page }) => {
+    test('TC_NO_0621: Verify hotel creation with all fields and Find OTA URLs shows full success page', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await navigateToFormViaNewTenant(page, ctx);
@@ -47,11 +47,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(ctx.hotelOnboarding.getOnboardAnotherHotelButton()).toBeVisible();
     });
 
-    // ========== TC_NO_0149 =====================
-    // TC_NO_0149 = Verify Continue to Data Discovery navigates to /backoffice/data-discovery
+    // ========== TC_NO_0622 =====================
+    // TC_NO_0622 = Verify Continue to Data Discovery navigates to /backoffice/data-discovery
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0149: Verify Continue to Data Discovery navigates to /backoffice/data-discovery', async ({ page }) => {
+    test('TC_NO_0622: Verify Continue to Data Discovery navigates to /backoffice/data-discovery', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await navigateToFormViaNewTenant(page, ctx);
@@ -65,11 +65,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(page).toHaveURL(/\/backoffice\/data-discovery/);
     });
 
-    // ========== TC_NO_0150 =====================
-    // TC_NO_0150 = Verify Onboard Another Hotel resets back to the hotel creation flow
+    // ========== TC_NO_0623 =====================
+    // TC_NO_0623 = Verify Onboard Another Hotel resets back to the hotel creation flow
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0150: Verify Onboard Another Hotel resets back to the hotel creation flow', async ({ page }) => {
+    test('TC_NO_0623: Verify Onboard Another Hotel resets back to the hotel creation flow', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await navigateToFormViaNewTenant(page, ctx);
@@ -84,11 +84,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(ctx.createHotelPage.getPageHeading()).toBeVisible();
     });*/
 
-    // ========== TC_NO_0335 =====================
-    // TC_NO_0335 = Verify selecting a searched existing tenant navigates to Search Hotel step
+    // ========== TC_NO_0624 =====================
+    // TC_NO_0624 = Verify selecting a searched existing tenant navigates to Search Hotel step
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0335: Verify selecting a searched existing tenant navigates to Search Hotel step', async ({ page }) => {
+    test('TC_NO_0624: Verify selecting a searched existing tenant navigates to Search Hotel step', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.loginPage.goto();
@@ -107,11 +107,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0336 =====================
-    // TC_NO_0336 = Verify creating new tenant with mandatory values navigates to Search Hotel step
+    // ========== TC_NO_0625 =====================
+    // TC_NO_0625 = Verify creating new tenant with mandatory values navigates to Search Hotel step
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0336: Verify creating new tenant with mandatory values navigates to Search Hotel step', async ({ page }) => {
+    test('TC_NO_0625: Verify creating new tenant with mandatory values navigates to Search Hotel step', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.loginPage.goto();
@@ -138,11 +138,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await expect(ctx.hotelGoogleSearch.getTenantBadge()).toBeVisible();
     });
 
-    // ========== TC_NO_0347 =====================
-    // TC_NO_0347 = Verify Create Hotel Manually action opens Hotel Onboarding form
+    // ========== TC_NO_0626 =====================
+    // TC_NO_0626 = Verify Create Hotel Manually action opens Hotel Onboarding form
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0347: Verify Create Hotel Manually action opens Hotel Onboarding form', async ({ page }) => {
+    test('TC_NO_0626: Verify Create Hotel Manually action opens Hotel Onboarding form', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.loginPage.goto();
@@ -176,11 +176,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0133 =====================
-    // TC_NO_0133 = Verify searching by hotel name returns matching results
+    // ========== TC_NO_0627 =====================
+    // TC_NO_0627 = Verify searching by hotel name returns matching results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0133: Verify searching by hotel name returns matching results', async ({ page }) => {
+    test('TC_NO_0627: Verify searching by hotel name returns matching results', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('Marriott');
         const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
@@ -188,21 +188,21 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         expect(hasResults || hasNoResults).toBeTruthy();
     });
 
-    // ========== TC_NO_0134 =====================
-    // TC_NO_0134 = Verify searching by hotel code returns the matching hotel
+    // ========== TC_NO_0628 =====================
+    // TC_NO_0628 = Verify searching by hotel code returns the matching hotel
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0134: Verify searching by hotel code returns the matching hotel', async ({ page }) => {
+    test('TC_NO_0628: Verify searching by hotel code returns the matching hotel', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('3');
         await expect(hotelSearchPage.getSearchResults().first()).toBeVisible();
     });
 
-    // ========== TC_NO_0135 =====================
-    // TC_NO_0135 = Verify searching by city name returns hotels in that city
+    // ========== TC_NO_0629 =====================
+    // TC_NO_0629 = Verify searching by city name returns hotels in that city
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0135: Verify searching by city name returns hotels in that city', async ({ page }) => {
+    test('TC_NO_0629: Verify searching by city name returns hotels in that city', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('Mumbai');
         const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
@@ -210,11 +210,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         expect(hasResults || hasNoResults).toBeTruthy();
     });
 
-    // ========== TC_NO_0136 =====================
-    // TC_NO_0136 = Verify partial search string returns matching results
+    // ========== TC_NO_0630 =====================
+    // TC_NO_0630 = Verify partial search string returns matching results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0136: Verify partial search string returns matching results', async ({ page }) => {
+    test('TC_NO_0630: Verify partial search string returns matching results', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('Mar');
         const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
@@ -222,21 +222,21 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         expect(hasResults || hasNoResults).toBeTruthy();
     });
 
-    // ========== TC_NO_0137 =====================
-    // TC_NO_0137 = Verify searching for a non-existent hotel shows
+    // ========== TC_NO_0631 =====================
+    // TC_NO_0631 = Verify searching for a non-existent hotel shows
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0137: Verify searching for a non-existent hotel shows "No hotels found" message', async ({ page }) => {
+    test('TC_NO_0631: Verify searching for a non-existent hotel shows "No hotels found" message', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('xyznonexistent12345');
         await expect(hotelSearchPage.getNoResultsMessage()).toBeVisible();
     });
 
-    // ========== TC_NO_0138 =====================
-    // TC_NO_0138 = Verify clearing search input removes displayed results
+    // ========== TC_NO_0632 =====================
+    // TC_NO_0632 = Verify clearing search input removes displayed results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0138: Verify clearing search input removes displayed results', async ({ page }) => {
+    test('TC_NO_0632: Verify clearing search input removes displayed results', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('3');
         await expect(hotelSearchPage.getSearchResults().first()).toBeVisible();
@@ -253,21 +253,21 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         expect(noResultsVisible || typeToSearchVisible || !firstResultVisible).toBeTruthy();
     });
 
-    // ========== TC_NO_0139 =====================
-    // TC_NO_0139 = Verify clicking Back button returns to
+    // ========== TC_NO_0633 =====================
+    // TC_NO_0633 = Verify clicking Back button returns to
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0139: Verify clicking Back button returns to "Select Login Type" page', async ({ page }) => {
+    test('TC_NO_0633: Verify clicking Back button returns to "Select Login Type" page', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.clickBackButton();
         await expect(page).toHaveURL(/\/backoffice\/login-choice/);
     });
 
-    // ========== TC_NO_0140 =====================
-    // TC_NO_0140 = Verify searching a second time replaces the first set of results
+    // ========== TC_NO_0634 =====================
+    // TC_NO_0634 = Verify searching a second time replaces the first set of results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0140: Verify searching a second time replaces the first set of results', async ({ page }) => {
+    test('TC_NO_0634: Verify searching a second time replaces the first set of results', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('3');
         await expect(hotelSearchPage.getSearchResults().first()).toBeVisible();
@@ -279,11 +279,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         expect(hasResults || hasNoResults).toBeTruthy();
     });
 
-    // ========== TC_NO_0141 =====================
-    // TC_NO_0141 = Verify search is case-insensitive
+    // ========== TC_NO_0635 =====================
+    // TC_NO_0635 = Verify search is case-insensitive
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0141: Verify search is case-insensitive', async ({ page }) => {
+    test('TC_NO_0635: Verify search is case-insensitive', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('marriott');
         await hotelSearchPage.getSearchInput().page().waitForTimeout(500);

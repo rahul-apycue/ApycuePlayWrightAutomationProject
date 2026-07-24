@@ -35,6 +35,37 @@ test.describe('White Label Partner - Validation Tests', () => {
         await whiteLabelPartnerPage.waitForListContent(25000);
     });
 
+    async function fillWhiteLabelForm(data: {
+        businessName: string; contactName: string; email: string; phone: string;
+        website: string; fullAddress: string; state: string; zipCode: string; country: string;
+    }) {
+        await whiteLabelPartnerPage.getBusinessNameInput().fill(data.businessName);
+        await whiteLabelPartnerPage.getContactNameInput().fill(data.contactName);
+        await whiteLabelPartnerPage.getEmailInput().fill(data.email);
+        await whiteLabelPartnerPage.getPhoneInput().fill(data.phone);
+        await whiteLabelPartnerPage.getWebsiteInput().fill(data.website);
+        await whiteLabelPartnerPage.getFullAddressInput().fill(data.fullAddress);
+        if (await whiteLabelPartnerPage.getCountryCombobox().isVisible().catch(() => false)) {
+            await whiteLabelPartnerPage.selectComboboxOption(whiteLabelPartnerPage.getCountryCombobox(), data.country);
+        }
+        await whiteLabelPartnerPage.getStateInput().fill(data.state);
+        await whiteLabelPartnerPage.getZipCodeInput().fill(data.zipCode);
+    }
+
+    function validWhiteLabelData(stamp: string) {
+        return {
+            businessName: `QA Validation Probe ${stamp}`,
+            contactName: `QA Contact ${stamp}`,
+            email: `qa.wlvalidation.${stamp}@examplemail.test`,
+            phone: '+91 7698427080',
+            website: 'https://example-wlvalidation.test',
+            fullAddress: '123 QA Street, Ujjain',
+            state: 'Madhya Pradesh',
+            zipCode: '456010',
+            country: 'India',
+        };
+    }
+
     // ========== TC_NO_0397 =====================
     // TC_NO_0397 = Verify whitespace-only search does not break White Label Partner page
     // Priority   = Medium
@@ -89,6 +120,82 @@ test.describe('White Label Partner - Validation Tests', () => {
         const hasRequiredError = await page.getByText(/required|invalid|please enter/i).first().isVisible().catch(() => false);
         const stillOnCreateForm = await whiteLabelPartnerPage.getCreateFormHeading().isVisible().catch(() => false);
         expect(invalidCount > 0 || hasRequiredError || stillOnCreateForm).toBeTruthy();
+    });
+
+    // ========== TC_NO_0607 =====================
+    // TC_NO_0607 = Verify Create White Label form blocks submit on an invalid email format
+    // Priority   = High
+    // =========================================
+    test('TC_NO_0607: Verify Create White Label form blocks submit on an invalid email format', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await whiteLabelPartnerPage.getAddPartnerButton().click();
+        await whiteLabelPartnerPage.waitForFormContent(25000);
+        await fillWhiteLabelForm({ ...validWhiteLabelData(stamp), email: 'not-an-email' });
+        await whiteLabelPartnerPage.getCreateWhiteLabelButton().click();
+        await page.waitForTimeout(1500);
+        await expect(whiteLabelPartnerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0608 =====================
+    // TC_NO_0608 = Verify Create White Label form blocks submit on an invalid website URL
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0608: Verify Create White Label form blocks submit on an invalid website URL', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await whiteLabelPartnerPage.getAddPartnerButton().click();
+        await whiteLabelPartnerPage.waitForFormContent(25000);
+        await fillWhiteLabelForm({ ...validWhiteLabelData(stamp), website: 'not-a-url' });
+        await whiteLabelPartnerPage.getCreateWhiteLabelButton().click();
+        await page.waitForTimeout(1500);
+        await expect(whiteLabelPartnerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0609 =====================
+    // TC_NO_0609 = Verify Create White Label form blocks submit on an alphabetic phone number
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0609: Verify Create White Label form blocks submit on an alphabetic phone number', async ({ page }) => {
+        const stamp = Date.now().toString().slice(-6);
+        await whiteLabelPartnerPage.getAddPartnerButton().click();
+        await whiteLabelPartnerPage.waitForFormContent(25000);
+        await fillWhiteLabelForm({ ...validWhiteLabelData(stamp), phone: 'abcdefgh' });
+        await whiteLabelPartnerPage.getCreateWhiteLabelButton().click();
+        await page.waitForTimeout(1500);
+        await expect(whiteLabelPartnerPage.getCreateFormHeading()).toBeVisible();
+    });
+
+    // ========== TC_NO_0610 =====================
+    // TC_NO_0610 = Verify Edit White Label blocks Save Changes on an invalid email format
+    // Priority   = High
+    // Edits one of the dedicated shared QA test white labels. Since the invalid save is blocked
+    // (confirmed live), the underlying record is never actually modified — no restore needed.
+    // =========================================
+    test('TC_NO_0610: Verify Edit White Label blocks Save Changes on an invalid email format', async ({ page }) => {
+        const WHITE_LABEL_NAME = 'QA White Label 778563';
+        await whiteLabelPartnerPage.searchPartner(WHITE_LABEL_NAME);
+        const row = whiteLabelPartnerPage.getRowByText(WHITE_LABEL_NAME);
+        const editButton = row.getByRole('button', { name: /Edit/i });
+        await expect(editButton).toBeVisible();
+
+        await editButton.click();
+        await whiteLabelPartnerPage.waitForFormContent(20000);
+        await expect(whiteLabelPartnerPage.getEditFormHeading()).toBeVisible();
+        const originalEmail = await whiteLabelPartnerPage.getEmailInput().inputValue();
+
+        await whiteLabelPartnerPage.getEmailInput().fill('not-an-email');
+        await whiteLabelPartnerPage.getSaveChangesButton().click();
+        await page.waitForTimeout(1500);
+
+        await expect(whiteLabelPartnerPage.getEditFormHeading()).toBeVisible();
+        await expect(whiteLabelPartnerPage.getEmailInput()).toHaveValue('not-an-email');
+
+        await whiteLabelPartnerPage.getFormCancelButton().click();
+        await whiteLabelPartnerPage.searchPartner(WHITE_LABEL_NAME);
+        // The record itself must remain untouched — the invalid edit was never saved.
+        await whiteLabelPartnerPage.getRowByText(WHITE_LABEL_NAME).getByRole('button', { name: /Edit/i }).click();
+        await whiteLabelPartnerPage.waitForFormContent(20000);
+        await expect(whiteLabelPartnerPage.getEmailInput()).toHaveValue(originalEmail);
+        await whiteLabelPartnerPage.getFormCancelButton().click();
     });
 });
 

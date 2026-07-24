@@ -3,6 +3,7 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { UserManagementPage } from '../../../pages/BackOfficePages/UserManagement/UserManagementPage';
+import { getCreateUserDataFromFakeNameGenerator } from './UserManagementTestUtils';
 
 const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
@@ -176,6 +177,57 @@ test.describe('User Management - Validation Tests', () => {
             await userManagementPage.getEmailInput().fill(originalEmail);
         }
         await userManagementPage.getFormCancelButton().click().catch(() => {});
+    });
+
+    // ========== TC_NO_0612 =====================
+    // TC_NO_0612 = Verify Create User form blocks submit when the email is already in use
+    // Priority   = High
+    // Confirmed live 2026-07-24: attempting to create a second user with an already-used email
+    // (different name/username) is rejected and stays on the Create form. Creates one dedicated
+    // test user via the fake-identity helper (same as TC_NO_0376) to establish the "already in
+    // use" email — the duplicate attempt itself never persists, so only one record is added.
+    // =========================================
+    test('TC_NO_0612: Verify Create User form blocks submit when the email is already in use', async ({ page }) => {
+        test.setTimeout(90000);
+        const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
+        if (!hasCreateButton) {
+            await expect(userManagementPage.getPageHeading()).toBeVisible();
+            return;
+        }
+
+        const testUser = await getCreateUserDataFromFakeNameGenerator(page.context());
+
+        await test.step('Create the original user', async () => {
+            await userManagementPage.getAddUserButton().click();
+            await userManagementPage.waitForCreateUserFormContent(25000);
+            await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
+            await userManagementPage.getFirstNameInput().fill(testUser.firstName);
+            await userManagementPage.getLastNameInput().fill(testUser.lastName);
+            await userManagementPage.getEmailInput().fill(testUser.email);
+            const autoUsername = (await userManagementPage.getUsernameInput().inputValue().catch(() => '')).trim();
+            if (!autoUsername) {
+                await userManagementPage.getUsernameInput().fill(testUser.username);
+            }
+            await userManagementPage.getFormCreateUserButton().click();
+            await expect(page).toHaveURL(/\/backoffice\/users/, { timeout: 20000 });
+            await userManagementPage.waitForListContent(25000);
+        });
+
+        await test.step('Attempt to create a second user with the same email and verify it is rejected', async () => {
+            await userManagementPage.getAddUserButton().click();
+            await userManagementPage.waitForCreateUserFormContent(25000);
+            await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
+            await userManagementPage.getFirstNameInput().fill('Duplicate');
+            await userManagementPage.getLastNameInput().fill('EmailTest');
+            await userManagementPage.getEmailInput().fill(testUser.email);
+            const autoUsername = (await userManagementPage.getUsernameInput().inputValue().catch(() => '')).trim();
+            if (!autoUsername) {
+                await userManagementPage.getUsernameInput().fill(`duplicate.emailtest.${Date.now()}`);
+            }
+            await userManagementPage.getFormCreateUserButton().click();
+            await page.waitForTimeout(1500);
+            await expect(userManagementPage.getCreateUserFormHeading()).toBeVisible();
+        });
     });
 });
 

@@ -380,7 +380,10 @@ test.describe('Functional Tests', () => {
                 const otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await forgotPasswordPage.submitOtp(otp!);
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
+                // A longer, explicit timeout here: the verify-OTP API call can be slow
+                // under parallel load, and the default 10s assertion timeout has been
+                // seen to misread a slow-but-successful call as a failure.
+                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
             });
 
             await test.step('Set the new password to the current one, which also contains the username ("admin" is in "Admin@123")', async () => {

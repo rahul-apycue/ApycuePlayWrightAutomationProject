@@ -180,6 +180,64 @@ export class UserManagementPage {
     getModuleAccessHeading() { return this.moduleAccessHeading; }
     getUsernameReadonlyHint() { return this.usernameReadonlyHint; }
 
+    getRowByText(text: string) {
+        const safe = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return this.page.locator('table tbody tr').filter({ has: this.page.getByText(new RegExp(safe, 'i')) }).first();
+    }
+
+    getRowDeactivateButton(row: Locator) {
+        return row.getByRole('button', { name: /^Deactivate$/i });
+    }
+
+    getRowReactivateButton(row: Locator) {
+        return row.getByRole('button', { name: /^Reactivate$/i });
+    }
+
+    // ==================== DEACTIVATE / REACTIVATE MODAL ====================
+    // Same Radix dialog component as Manage Hotels / Resellers / White Labels, with one
+    // difference confirmed live 2026-07-24: the Deactivate dialog has a required reason
+    // combobox, but the Reactivate dialog does NOT — it's just Cancel / Confirm Reactivation / Close.
+    getDialog() {
+        return this.page.getByRole('dialog');
+    }
+
+    getDeactivateDialogHeading() {
+        return this.getDialog().getByRole('heading', { name: /Deactivate User/i });
+    }
+
+    getReactivateDialogHeading() {
+        return this.getDialog().getByRole('heading', { name: /Reactivate User/i });
+    }
+
+    getDeactivateReasonCombobox() {
+        return this.getDialog().getByRole('combobox');
+    }
+
+    getConfirmDeactivationButton() {
+        return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
+    }
+
+    getConfirmReactivationButton() {
+        return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
+    }
+
+    getDialogCancelButton() {
+        return this.getDialog().getByRole('button', { name: /^Cancel$/i });
+    }
+
+    async deactivateWithReason(reason: string) {
+        await this.getDeactivateReasonCombobox().click();
+        await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
+        await this.page.getByRole('option', { name: reason }).first().click();
+        await this.getConfirmDeactivationButton().click();
+        await this.page.waitForTimeout(1200);
+    }
+
+    async confirmReactivation() {
+        await this.getConfirmReactivationButton().click();
+        await this.page.waitForTimeout(1200);
+    }
+
     getModuleAccessCheckbox(label: string) {
         return this.page
             .locator('div.flex.flex-row.items-start.space-x-3.space-y-0')

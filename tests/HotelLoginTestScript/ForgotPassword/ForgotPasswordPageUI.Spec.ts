@@ -169,6 +169,55 @@ test.describe('UI Tests', () => {
             });
         });
     });
+
+    // ========== TC_NO_0592 =====================
+    // TC_NO_0592 = Verify the password visibility toggle shows/hides the New Password and
+    // Confirm Password fields independently
+    // Priority   = Medium
+    // Never submits a password change (only types into the fields and toggles visibility), so
+    // the account needs no restoration afterward.
+    // =========================================
+    test('TC_NO_0592: Verify the password visibility toggle shows/hides the New Password and Confirm Password fields', async ({ page }) => {
+        test.setTimeout(120000);
+
+        await test.step('Reach the Set New Password screen with a real OTP', async () => {
+            await withOtpLock(async () => {
+                const sinceDate = new Date();
+                await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
+                await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
+                await forgotPasswordPage.clickVerifyAndContinue();
+                const otp = await fetchLatestOtp(sinceDate, 60000);
+                expect(otp).not.toBeNull();
+                await forgotPasswordPage.submitOtp(otp!);
+                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+            });
+        });
+
+        await test.step('Type into both fields and verify they start masked', async () => {
+            await forgotPasswordPage.fillNewPassword('SampleValue1');
+            await forgotPasswordPage.fillConfirmPassword('SampleValue2');
+            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+        });
+
+        await test.step('Toggle New Password visibility and verify only that field becomes plain text', async () => {
+            await forgotPasswordPage.getNewPasswordToggle().click();
+            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
+            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+        });
+
+        await test.step('Toggle Confirm Password visibility and verify both fields are now plain text', async () => {
+            await forgotPasswordPage.getConfirmPasswordToggle().click();
+            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
+            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+        });
+
+        await test.step('Toggle New Password back and verify it re-masks independently of Confirm Password', async () => {
+            await forgotPasswordPage.getNewPasswordToggle().click();
+            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+        });
+    });
 });
 
 });

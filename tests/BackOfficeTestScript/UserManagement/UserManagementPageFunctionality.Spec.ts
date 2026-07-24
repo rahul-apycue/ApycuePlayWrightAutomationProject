@@ -291,6 +291,69 @@ test.describe('User Management - Functional Tests', () => {
         await userManagementPage.getFormSaveChangesButton().click();
         await page.waitForTimeout(1200);
     });
+
+    // ========== TC_NO_0611 =====================
+    // TC_NO_0611 = Verify Deactivate then Reactivate actually toggles a user's status
+    // Priority   = High
+    // TC_NO_0373 only checks that the Deactivate/Reactivate controls exist — this test performs
+    // the real round trip. Confirmed live 2026-07-24: same Radix dialog as Manage Hotels /
+    // Resellers / White Labels, EXCEPT the Reactivate User dialog has no reason combobox (only
+    // Deactivate does) — Confirm Reactivation is a direct click. Creates one dedicated test user
+    // via the fake-identity helper (same as TC_NO_0376) and restores it to Active before finishing.
+    // =========================================
+    test('TC_NO_0611: Verify Deactivate then Reactivate actually toggles a user\'s status', async ({ page }) => {
+        test.setTimeout(90000);
+        const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
+        if (!hasCreateButton) {
+            await expect(userManagementPage.getPageHeading()).toBeVisible();
+            return;
+        }
+
+        const testUser = await getCreateUserDataFromFakeNameGenerator(page.context());
+
+        await test.step('Create a dedicated test user', async () => {
+            await userManagementPage.getAddUserButton().click();
+            await userManagementPage.waitForCreateUserFormContent(25000);
+            await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
+            await userManagementPage.getFirstNameInput().fill(testUser.firstName);
+            await userManagementPage.getLastNameInput().fill(testUser.lastName);
+            await userManagementPage.getEmailInput().fill(testUser.email);
+            const autoUsername = (await userManagementPage.getUsernameInput().inputValue().catch(() => '')).trim();
+            if (!autoUsername) {
+                await userManagementPage.getUsernameInput().fill(testUser.username);
+            }
+            await userManagementPage.getFormCreateUserButton().click();
+            await expect(page).toHaveURL(/\/backoffice\/users/, { timeout: 20000 });
+            await userManagementPage.waitForListContent(25000);
+        });
+
+        await test.step('Deactivate the test user with a reason and verify status becomes Inactive', async () => {
+            await userManagementPage.searchUser(testUser.email);
+            const row = userManagementPage.getRowByText(testUser.email);
+            await expect(row).toBeVisible();
+            await userManagementPage.getRowDeactivateButton(row).click();
+            await expect(userManagementPage.getDeactivateDialogHeading()).toBeVisible();
+            await userManagementPage.deactivateWithReason('Role change');
+
+            await userManagementPage.searchUser(testUser.email);
+            const rowAfter = userManagementPage.getRowByText(testUser.email);
+            await expect(userManagementPage.getRowReactivateButton(rowAfter)).toBeVisible();
+            await expect(userManagementPage.getRowDeactivateButton(rowAfter)).toHaveCount(0);
+        });
+
+        await test.step('Reactivate the test user and verify status returns to Active', async () => {
+            await userManagementPage.searchUser(testUser.email);
+            const row = userManagementPage.getRowByText(testUser.email);
+            await userManagementPage.getRowReactivateButton(row).click();
+            await expect(userManagementPage.getReactivateDialogHeading()).toBeVisible();
+            await userManagementPage.confirmReactivation();
+
+            await userManagementPage.searchUser(testUser.email);
+            const rowAfter = userManagementPage.getRowByText(testUser.email);
+            await expect(userManagementPage.getRowDeactivateButton(rowAfter)).toBeVisible();
+            await expect(userManagementPage.getRowReactivateButton(rowAfter)).toHaveCount(0);
+        });
+    });
 });
 
 });

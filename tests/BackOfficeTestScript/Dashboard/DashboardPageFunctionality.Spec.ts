@@ -123,6 +123,22 @@ test.describe('Dashboard - Functional Tests', () => {
         });
     });
 
+    // ========== TC_NO_0596 =====================
+    // TC_NO_0596 = Verify that clicking "White Label Partner" menu redirects to /backoffice/white-labels
+    // Priority   = Medium
+    // The only sidebar menu missing from this navigation set — every other menu item
+    // (User Management, Create Hotel, Manage Hotels, Manage Reseller, View Hotel, Manage
+    // Media, Task Status) already has one.
+    // =========================================
+    test('TC_NO_0596: Verify that clicking "White Label Partner" menu redirects to /backoffice/white-labels', async ({ page }) => {
+        await test.step('Click "White Label Partner" menu item', async () => {
+            await dashboardPage.getWhiteLabelPartnerMenu().click();
+        });
+        await test.step('Verify URL changes to /backoffice/white-labels', async () => {
+            await expect(page).toHaveURL(/\/backoffice\/white-labels/);
+        });
+    });
+
     // ========== TC_NO_0052 =====================
     // TC_NO_0052 = Verify that browser back/forward buttons work correctly on the Dashboard
     // Priority   = Medium
