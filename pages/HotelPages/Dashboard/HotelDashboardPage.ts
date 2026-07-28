@@ -11,6 +11,9 @@ export class HotelDashboardPage {
     private avatarButton: Locator;
     private logoutMenuItem: Locator;
     private changePasswordMenuItem: Locator;
+    private websiteMenuButton: Locator;
+    private websiteStudioSubmenuLink: Locator;
+    private websiteBuilderSubmenuLink: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -18,6 +21,11 @@ export class HotelDashboardPage {
         this.avatarButton = page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'AU' });
         this.logoutMenuItem = page.getByRole('menuitem', { name: /Logout/i });
         this.changePasswordMenuItem = page.getByRole('menuitem', { name: /Change Password/i });
+        // The sidebar "Website" item is a collapsible group (button, not a link) that expands
+        // to reveal Website Studio / Website Builder / Blog sub-links.
+        this.websiteMenuButton = page.locator('button[data-sidebar="menu-button"]').filter({ hasText: 'Website' });
+        this.websiteStudioSubmenuLink = page.getByRole('link', { name: /^Website Studio$/i });
+        this.websiteBuilderSubmenuLink = page.getByRole('link', { name: /^Website Builder$/i });
     }
 
     async openAccountMenu() {
@@ -34,7 +42,20 @@ export class HotelDashboardPage {
         await this.changePasswordMenuItem.click();
     }
 
+    async openWebsiteStudio() {
+        await this.websiteMenuButton.click();
+        await this.websiteStudioSubmenuLink.click();
+    }
+
+    async openWebsiteBuilder() {
+        await this.websiteMenuButton.click();
+        await this.websiteBuilderSubmenuLink.click();
+    }
+
     getAvatarButton() { return this.avatarButton; }
     getLogoutMenuItem() { return this.logoutMenuItem; }
     getChangePasswordMenuItem() { return this.changePasswordMenuItem; }
+    getWebsiteMenuButton() { return this.websiteMenuButton; }
+    getWebsiteStudioSubmenuLink() { return this.websiteStudioSubmenuLink; }
+    getWebsiteBuilderSubmenuLink() { return this.websiteBuilderSubmenuLink; }
 }
