@@ -64,6 +64,38 @@ test.describe('Hotel Website Builder Page', () => {
                 await expect(builder.getCardByName(truncatedName)).toHaveCount(0, { timeout: 10000 });
             });
         });
+
+        // ========== TC_NO_0708 =====================
+        // TC_NO_0708 = Verify submitting an empty rename field is rejected and the previous name
+        // is retained
+        // Priority   = Low
+        // Confirmed live 2026-07-28: clearing the field and pressing Enter does not save a blank
+        // name - the card keeps its last name. Uses a disposable copy so the rename never touches
+        // a real template.
+        // =========================================
+        test('TC_NO_0708: Verify submitting an empty rename field is rejected and the previous name is retained', async () => {
+            const originalName = await builder.getFirstOriginalCardName();
+            const copyName = `Copy of ${originalName}`;
+
+            await test.step('Create a disposable copy and open its rename field', async () => {
+                await builder.makeCopy(originalName);
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
+                await builder.openRenamePencil(copyName);
+            });
+
+            await test.step('Clear the field, press Enter, and verify the name is unchanged', async () => {
+                const input = builder.getActiveRenameInput();
+                await input.fill('');
+                expect(await input.inputValue()).toBe('');
+                await input.press('Enter');
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 5000 });
+            });
+
+            await test.step('Clean up the disposable copy', async () => {
+                await builder.deleteCard(copyName);
+                await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
+            });
+        });
     });
 
 });

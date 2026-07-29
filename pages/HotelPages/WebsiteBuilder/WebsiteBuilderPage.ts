@@ -124,6 +124,27 @@ export class WebsiteBuilderPage {
         return this.page.getByText('All Pages', { exact: true });
     }
 
+    getDialog(): Locator {
+        return this.page.getByRole('dialog');
+    }
+
+    // Cancels whichever confirmation dialog (Delete/Publish/Unpublish) is currently open,
+    // without taking the destructive/state-changing action.
+    async cancelDialog() {
+        await this.getDialog().getByRole('button', { name: /^Cancel$/i }).click();
+    }
+
+    // Opens the inline rename field without committing anything - pairs with
+    // getActiveRenameInput() for tests that need to control the commit/discard step themselves
+    // (Enter/blur commit, Escape discards - see renameCard() for the all-in-one Enter-commit path).
+    async openRenamePencil(name: string) {
+        await this.getRenamePencil(name).click({ force: true });
+    }
+
+    getActiveRenameInput(): Locator {
+        return this.page.locator('input[maxlength="30"]').first();
+    }
+
     async deleteCard(name: string) {
         await this.getDeleteButton(name).click();
         const dialog = this.page.getByRole('dialog');

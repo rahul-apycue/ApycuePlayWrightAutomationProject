@@ -282,6 +282,157 @@ test.describe('Hotel Website Builder Page', () => {
             await studio.goto();
             await expect(studio.getGenerateWebsiteButton()).toBeDisabled();
         });
+
+        // ========== TC_NO_0703 =====================
+        // TC_NO_0703 = Verify Cancel on the Delete confirmation dialog does not delete the
+        // template
+        // Priority   = High
+        // Confirmed live 2026-07-28: the Delete dialog's Cancel button is a true no-op - the
+        // dialog closes and the card is untouched. Uses a disposable copy so a false-negative
+        // here (an accidental real delete) never costs a real template.
+        // =========================================
+        test('TC_NO_0703: Verify Cancel on the Delete confirmation dialog does not delete the template', async () => {
+            const originalName = await builder.getFirstOriginalCardName();
+            const copyName = `Copy of ${originalName}`;
+
+            await test.step('Create a disposable copy', async () => {
+                await builder.makeCopy(originalName);
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
+            });
+
+            await test.step('Open the Delete dialog and click Cancel', async () => {
+                await builder.getDeleteButton(copyName).click();
+                await expect(builder.getDialog()).toBeVisible();
+                await builder.cancelDialog();
+            });
+
+            await test.step('Verify the template still exists', async () => {
+                await expect(builder.getDialog()).toHaveCount(0);
+                await expect(builder.getCardByName(copyName)).toBeVisible();
+            });
+
+            await test.step('Clean up the disposable copy', async () => {
+                await builder.deleteCard(copyName);
+                await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
+            });
+        });
+
+        // ========== TC_NO_0704 =====================
+        // TC_NO_0704 = Verify Cancel on the Publish confirmation dialog does not publish the
+        // template
+        // Priority   = High
+        // Uses a disposable copy as the Cancel target so the real Published template for the
+        // property is never touched by this test.
+        // =========================================
+        test('TC_NO_0704: Verify Cancel on the Publish confirmation dialog does not publish the template', async () => {
+            const originalName = await builder.getFirstOriginalCardName();
+            const copyName = `Copy of ${originalName}`;
+            const publishedBefore = await builder.getPublishedCardName();
+
+            await test.step('Create a disposable copy', async () => {
+                await builder.makeCopy(originalName);
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
+            });
+
+            await test.step('Open the Publish dialog and click Cancel', async () => {
+                await builder.getPublishButton(copyName).click();
+                await expect(builder.getDialog()).toBeVisible();
+                await builder.cancelDialog();
+            });
+
+            await test.step('Verify the copy is still Unpublished and the real Published template is unchanged', async () => {
+                await expect(builder.getDialog()).toHaveCount(0);
+                expect(await builder.getCardStatus(copyName)).toBe('Unpublished');
+                expect(await builder.getPublishedCardName()).toBe(publishedBefore);
+            });
+
+            await test.step('Clean up the disposable copy', async () => {
+                await builder.deleteCard(copyName);
+                await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
+            });
+        });
+
+        // ========== TC_NO_0705 =====================
+        // TC_NO_0705 = Verify Cancel on the Unpublish confirmation dialog does not unpublish the
+        // template
+        // Priority   = High
+        // Runs directly against the real Published template - safe because Cancel is a no-op
+        // (confirmed live), so the property's Published state is never actually changed.
+        // =========================================
+        test('TC_NO_0705: Verify Cancel on the Unpublish confirmation dialog does not unpublish the template', async () => {
+            const publishedName = await builder.getPublishedCardName();
+            expect(publishedName).not.toBeNull();
+
+            await test.step('Open the Unpublish dialog and click Cancel', async () => {
+                await builder.getUnpublishButton(publishedName!).click();
+                await expect(builder.getDialog()).toBeVisible();
+                await builder.cancelDialog();
+            });
+
+            await test.step('Verify the template is still Published', async () => {
+                await expect(builder.getDialog()).toHaveCount(0);
+                expect(await builder.getCardStatus(publishedName!)).toBe('Published');
+            });
+        });
+
+        // ========== TC_NO_0706 =====================
+        // TC_NO_0706 = Verify pressing Escape while renaming discards the edit
+        // Priority   = Medium
+        // Confirmed live 2026-07-28: Escape reverts the inline rename input back to the
+        // original name - distinct from blur (see TC_NO_0707), which commits instead.
+        // =========================================
+        test('TC_NO_0706: Verify pressing Escape while renaming discards the edit', async () => {
+            const originalName = await builder.getFirstOriginalCardName();
+            const copyName = `Copy of ${originalName}`;
+
+            await test.step('Create a disposable copy and start renaming it', async () => {
+                await builder.makeCopy(originalName);
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
+                await builder.openRenamePencil(copyName);
+                await builder.getActiveRenameInput().fill('SHOULD NOT SAVE');
+            });
+
+            await test.step('Press Escape and verify the original name is retained', async () => {
+                await builder.getActiveRenameInput().press('Escape');
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 5000 });
+                await expect(builder.getCardByName('SHOULD NOT SAVE')).toHaveCount(0);
+            });
+
+            await test.step('Clean up the disposable copy', async () => {
+                await builder.deleteCard(copyName);
+                await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
+            });
+        });
+
+        // ========== TC_NO_0707 =====================
+        // TC_NO_0707 = Verify clicking away from the rename field (blur) commits the new name,
+        // the same as pressing Enter
+        // Priority   = Medium
+        // Confirmed live 2026-07-28: unlike Escape, losing focus commits the edit - a real, easy
+        // to get wrong assumption (naively expecting only Enter to save).
+        // =========================================
+        test('TC_NO_0707: Verify clicking away from the rename field commits the new name', async () => {
+            const originalName = await builder.getFirstOriginalCardName();
+            const copyName = `Copy of ${originalName}`;
+            const renamedTo = 'QA Blur Commit Test';
+
+            await test.step('Create a disposable copy and start renaming it', async () => {
+                await builder.makeCopy(originalName);
+                await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
+                await builder.openRenamePencil(copyName);
+                await builder.getActiveRenameInput().fill(renamedTo);
+            });
+
+            await test.step('Click elsewhere (blur) and verify the new name was committed', async () => {
+                await builder.getPageHeading().click();
+                await expect(builder.getCardByName(renamedTo)).toBeVisible({ timeout: 5000 });
+            });
+
+            await test.step('Clean up the disposable (renamed) copy', async () => {
+                await builder.deleteCard(renamedTo);
+                await expect(builder.getCardByName(renamedTo)).toHaveCount(0, { timeout: 10000 });
+            });
+        });
     });
 
 });
