@@ -1,7 +1,10 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for TaskStatusPage interactions and locators.
+ * Page Object for /backoffice/task-status. NOTE: the product made this page view-only —
+ * TaskStatus/*.Spec.ts is entirely `describe.skip` for that reason (see CLAUDE.md's "Known,
+ * intentional gaps" section). This class is dormant infrastructure, kept in case the page
+ * becomes testable again rather than because it's exercised today.
  */
 export class TaskStatusPage {
 
@@ -29,6 +32,7 @@ export class TaskStatusPage {
         await this.page.goto('/backoffice/task-status');
     }
 
+    /** Opens the status filter dropdown and picks one named option. */
     async filterByStatus(status: string) {
         await this.statusFilterDropdown.click();
         await this.page.getByRole('option', { name: status }).click();

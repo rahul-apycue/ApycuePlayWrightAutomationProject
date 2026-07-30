@@ -1,7 +1,9 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for DashboardPage interactions and locators.
+ * Page Object for /backoffice/dashboard — the admin landing page after Back Office login,
+ * mainly the sidebar menu (one link per admin feature area) plus the profile hover-card/logout.
+ * Each getXMenu() below corresponds 1:1 to one of the other Back Office page objects in this suite.
  */
 export class DashboardPage {
 
@@ -32,6 +34,7 @@ export class DashboardPage {
 
         this.welcomeHeading = page.getByRole('heading', { name: /Welcome back/i });
         this.dashboardSubtext = page.getByText('Backoffice Administration Dashboard');
+        // Icon-only back button, identified by its icon-font glyph name rather than any label.
         this.backButton = page.locator('button:has(span:text("arrow_back"))');
         this.profileButton = page.locator('button[data-slot="hover-card-trigger"]');
 
@@ -49,10 +52,15 @@ export class DashboardPage {
         this.dataDiscoveryMenu = page.getByRole('link', { name: 'Data Discovery' });
     }
 
+    // NOTE: despite living on DashboardPage, this navigates to /backoffice/create-hotel, not
+    // /backoffice/dashboard — kept as-is since existing tests depend on this exact behavior;
+    // flagging here so it isn't "corrected" by accident. Use clickCreateHotel() from an already
+    // logged-in dashboard for the more obviously-named path to the same page.
     async goto() {
         await this.page.goto('/backoffice/create-hotel');
     }
 
+    /** Follows the Create Hotel sidebar link from the dashboard. */
     async clickCreateHotel() {
         await this.createHotelMenu.click();
     }
@@ -61,6 +69,7 @@ export class DashboardPage {
         await this.backButton.click();
     }
 
+    /** Opens the profile hover-card (reveals profile name + Logout) — Radix hover-card needs a real hover, not a click. */
     async hoverProfileButton() {
         await this.profileButton.hover();
     }

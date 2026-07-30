@@ -3,6 +3,7 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { TaskStatusPage } from '../../../pages/BackOfficePages/TaskStatus/TaskStatusPage';
+import { step } from '../../shared/step-logger';
 
 const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
@@ -27,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('Task Status - UI Tests', () => {
 
     test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to Task Status', async () => {
+        await step('Login as admin and navigate to Task Status', async () => {
             await loginPage.goto();
             await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
@@ -43,10 +44,10 @@ test.describe('Task Status - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0197: Verify Task Status page loads with correct heading', async ({ page }) => {
-        await test.step('Wait for page to fully load', async () => {
+        await step('Wait for page to fully load', async () => {
             await page.waitForTimeout(1500);
         });
-        await test.step('Verify Task Status heading or URL is correct', async () => {
+        await step('Verify Task Status heading or URL is correct', async () => {
             const headingVisible = await taskStatusPage.getPageHeading().isVisible().catch(() => false);
             const urlCorrect     = page.url().includes('/backoffice/task-status');
             expect(headingVisible || urlCorrect).toBeTruthy();
@@ -58,7 +59,7 @@ test.describe('Task Status - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0198: Verify Task Status page URL is correct', async ({ page }) => {
-        await test.step('Verify URL is /backoffice/task-status', async () => {
+        await step('Verify URL is /backoffice/task-status', async () => {
             await expect(page).toHaveURL(/\/backoffice\/task-status/);
         });
     });
@@ -68,10 +69,10 @@ test.describe('Task Status - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0199: Verify Task Status page displays task list or empty state', async ({ page }) => {
-        await test.step('Wait for content to load', async () => {
+        await step('Wait for content to load', async () => {
             await page.waitForTimeout(2000);
         });
-        await test.step('Verify task table or no-tasks message is displayed', async () => {
+        await step('Verify task table or no-tasks message is displayed', async () => {
             const hasTable   = await taskStatusPage.getTaskTable().isVisible().catch(() => false);
             const hasNoTasks = await taskStatusPage.getNoTasksMessage().isVisible().catch(() => false);
             const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
@@ -85,10 +86,10 @@ test.describe('Task Status - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0200: Verify status badges are displayed for tasks when task list is not empty', async ({ page }) => {
-        await test.step('Wait for content to load', async () => {
+        await step('Wait for content to load', async () => {
             await page.waitForTimeout(2000);
         });
-        await test.step('Check if tasks exist and verify status badges', async () => {
+        await step('Check if tasks exist and verify status badges', async () => {
             const hasTasks = await taskStatusPage.getTaskTable().isVisible().catch(() => false);
             if (hasTasks) {
                 const rowCount = await taskStatusPage.getTableRows().count();
@@ -108,10 +109,10 @@ test.describe('Task Status - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0201: Verify status filter dropdown is interactive on Task Status page', async ({ page }) => {
-        await test.step('Wait for page to fully load', async () => {
+        await step('Wait for page to fully load', async () => {
             await page.waitForTimeout(1500);
         });
-        await test.step('Check if status filter dropdown is present and clickable', async () => {
+        await step('Check if status filter dropdown is present and clickable', async () => {
             const hasFilter = await taskStatusPage.getStatusFilterDropdown().isVisible().catch(() => false);
             if (hasFilter) {
                 await taskStatusPage.getStatusFilterDropdown().click();

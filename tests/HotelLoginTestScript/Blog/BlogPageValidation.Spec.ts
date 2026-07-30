@@ -1,11 +1,5 @@
-import { test, expect } from '@playwright/test';
-import { HotelLoginPage } from '../../../pages/HotelPages/Login/HotelLoginPage';
-import { HotelDashboardPage } from '../../../pages/HotelPages/Dashboard/HotelDashboardPage';
-import { BlogPage } from '../../../pages/HotelPages/Blog/BlogPage';
-
-const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
-const ADMIN_PASSWORD = process.env.HOTEL_ADMIN_PASSWORD!;
-const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
+import { test, expect } from '../shared/fixtures';
+import { step } from '../../shared/step-logger';
 
 test.describe('Hotel Blog Page', () => {
 
@@ -13,37 +7,20 @@ test.describe('Hotel Blog Page', () => {
 
         test.describe('Posts Tab', () => {
 
-            let loginPage: HotelLoginPage;
-            let dashboardPage: HotelDashboardPage;
-            let blog: BlogPage;
-
-            test.beforeEach(async ({ page }) => {
-                loginPage = new HotelLoginPage(page);
-                dashboardPage = new HotelDashboardPage(page);
-                blog = new BlogPage(page);
-                await test.step('Login with valid active admin credentials and open the Blog Posts tab', async () => {
-                    await loginPage.goto();
-                    await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-                    await expect(page).toHaveURL(/\/dashboard/);
-                    await blog.goto();
-                    await blog.openPostsTab();
-                });
-            });
-
             // ========== TC_NO_0722 =====================
             // TC_NO_0722 = Verify closing the Create New Post dialog via Close discards it without
             // creating a post
             // Priority   = Medium
             // =========================================
-            test('TC_NO_0722: Verify closing the Create New Post dialog via Close discards it without creating a post', async () => {
-                const countBefore = await blog.getPostCount();
+            test('TC_NO_0722: Verify closing the Create New Post dialog via Close discards it without creating a post', async ({ blogPostsPage }) => {
+                const countBefore = await blogPostsPage.getPostCount();
 
-                await blog.clickCreateNewPost();
-                await blog.getBlogTopicInput().fill('QA Explore Should Not Be Created');
-                await blog.closeCreatePostDialog();
+                await blogPostsPage.clickCreateNewPost();
+                await blogPostsPage.getBlogTopicInput().fill('QA Explore Should Not Be Created');
+                await blogPostsPage.closeCreatePostDialog();
 
-                await expect(blog.getCreatePostDialog()).toHaveCount(0);
-                await expect(blog.getPostCards()).toHaveCount(countBefore);
+                await expect(blogPostsPage.getCreatePostDialog()).toHaveCount(0);
+                await expect(blogPostsPage.getPostCards()).toHaveCount(countBefore);
             });
 
             // ========== TC_NO_0723 =====================
@@ -52,18 +29,18 @@ test.describe('Hotel Blog Page', () => {
             // Safe against a real post since Cancel is expected to leave state unchanged - no
             // fixture needed per the read-only/Cancel-check policy for this suite.
             // =========================================
-            test('TC_NO_0723: Verify Cancel on the Delete Post confirmation is a true no-op', async () => {
-                const titles = await blog.getPostTitles();
+            test('TC_NO_0723: Verify Cancel on the Delete Post confirmation is a true no-op', async ({ blogPostsPage }) => {
+                const titles = await blogPostsPage.getPostTitles();
                 const target = titles[0];
-                const countBefore = await blog.getPostCount();
+                const countBefore = await blogPostsPage.getPostCount();
 
-                await blog.getPostDeleteButton(target).click();
-                await expect(blog.getAlertDialog()).toBeVisible();
-                await blog.cancelAlertDialog();
+                await blogPostsPage.getPostDeleteButton(target).click();
+                await expect(blogPostsPage.getAlertDialog()).toBeVisible();
+                await blogPostsPage.cancelAlertDialog();
 
-                await expect(blog.getAlertDialog()).toHaveCount(0);
-                await expect(blog.getPostCardByTitle(target)).toBeVisible();
-                await expect(blog.getPostCards()).toHaveCount(countBefore);
+                await expect(blogPostsPage.getAlertDialog()).toHaveCount(0);
+                await expect(blogPostsPage.getPostCardByTitle(target)).toBeVisible();
+                await expect(blogPostsPage.getPostCards()).toHaveCount(countBefore);
             });
 
             // ========== TC_NO_0749 =====================
@@ -75,34 +52,17 @@ test.describe('Hotel Blog Page', () => {
             // with whitespace instead of nothing. No maxlength attribute exists on this field
             // either, so there is no maximum-length behavior to assert here.
             // =========================================
-            test('TC_NO_0749: Verify a whitespace-only Blog Topic keeps Generate Blog disabled', async () => {
-                await blog.clickCreateNewPost();
+            test('TC_NO_0749: Verify a whitespace-only Blog Topic keeps Generate Blog disabled', async ({ blogPostsPage }) => {
+                await blogPostsPage.clickCreateNewPost();
 
-                await blog.getBlogTopicInput().fill('   ');
-                await expect(blog.getGenerateBlogButton()).toBeDisabled();
+                await blogPostsPage.getBlogTopicInput().fill('   ');
+                await expect(blogPostsPage.getGenerateBlogButton()).toBeDisabled();
 
-                await blog.closeCreatePostDialog();
+                await blogPostsPage.closeCreatePostDialog();
             });
         });
 
         test.describe('Category Tab', () => {
-
-            let loginPage: HotelLoginPage;
-            let dashboardPage: HotelDashboardPage;
-            let blog: BlogPage;
-
-            test.beforeEach(async ({ page }) => {
-                loginPage = new HotelLoginPage(page);
-                dashboardPage = new HotelDashboardPage(page);
-                blog = new BlogPage(page);
-                await test.step('Login with valid active admin credentials and open the Blog Category tab', async () => {
-                    await loginPage.goto();
-                    await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-                    await expect(page).toHaveURL(/\/dashboard/);
-                    await blog.goto();
-                    await blog.openCategoryTab();
-                });
-            });
 
             // ========== TC_NO_0729 =====================
             // TC_NO_0729 = Verify submitting Create Category with Category Name and Meta Title
@@ -112,18 +72,18 @@ test.describe('Hotel Blog Page', () => {
             // form shows real inline error text - "Please enter a category name" / "Please enter a
             // meta title" - directly under the empty fields. Real, non-mutating check.
             // =========================================
-            test('TC_NO_0729: Verify submitting Create Category with empty Category Name and Meta Title shows inline errors', async () => {
-                const countBefore = await blog.getCategoryTableRows().count();
+            test('TC_NO_0729: Verify submitting Create Category with empty Category Name and Meta Title shows inline errors', async ({ blogCategoryPage }) => {
+                const countBefore = await blogCategoryPage.getCategoryTableRows().count();
 
-                await blog.clickCreateNewCategory();
-                await blog.getCategorySaveButton().click();
+                await blogCategoryPage.clickCreateNewCategory();
+                await blogCategoryPage.getCategorySaveButton().click();
 
-                await expect(blog.getCategoryNameRequiredError()).toBeVisible();
-                await expect(blog.getCategoryMetaTitleRequiredError()).toBeVisible();
-                await expect(blog.getCategoryDrawer()).toBeVisible();
-                expect(await blog.getCategoryTableRows().count()).toBe(countBefore);
+                await expect(blogCategoryPage.getCategoryNameRequiredError()).toBeVisible();
+                await expect(blogCategoryPage.getCategoryMetaTitleRequiredError()).toBeVisible();
+                await expect(blogCategoryPage.getCategoryDrawer()).toBeVisible();
+                expect(await blogCategoryPage.getCategoryTableRows().count()).toBe(countBefore);
 
-                await blog.getCategoryCancelButton().click();
+                await blogCategoryPage.getCategoryCancelButton().click();
             });
 
             // ========== TC_NO_0742 =====================
@@ -134,35 +94,35 @@ test.describe('Hotel Blog Page', () => {
             // required check runs - spaces alone trigger the identical inline errors as
             // TC_NO_0729's empty-field case, not a different message and not silent acceptance.
             // =========================================
-            test('TC_NO_0742: Verify a whitespace-only Category Name and Meta Title are rejected the same as empty', async () => {
-                const countBefore = await blog.getCategoryTableRows().count();
+            test('TC_NO_0742: Verify a whitespace-only Category Name and Meta Title are rejected the same as empty', async ({ blogCategoryPage }) => {
+                const countBefore = await blogCategoryPage.getCategoryTableRows().count();
 
-                await blog.clickCreateNewCategory();
-                await blog.fillCategoryForm({ name: '   ', metaTitle: '   ' });
-                await blog.getCategorySaveButton().click();
+                await blogCategoryPage.clickCreateNewCategory();
+                await blogCategoryPage.fillCategoryForm({ name: '   ', metaTitle: '   ' });
+                await blogCategoryPage.getCategorySaveButton().click();
 
-                await expect(blog.getCategoryNameRequiredError()).toBeVisible();
-                await expect(blog.getCategoryMetaTitleRequiredError()).toBeVisible();
-                await expect(blog.getCategoryDrawer()).toBeVisible();
-                expect(await blog.getCategoryTableRows().count()).toBe(countBefore);
+                await expect(blogCategoryPage.getCategoryNameRequiredError()).toBeVisible();
+                await expect(blogCategoryPage.getCategoryMetaTitleRequiredError()).toBeVisible();
+                await expect(blogCategoryPage.getCategoryDrawer()).toBeVisible();
+                expect(await blogCategoryPage.getCategoryTableRows().count()).toBe(countBefore);
 
-                await blog.getCategoryCancelButton().click();
+                await blogCategoryPage.getCategoryCancelButton().click();
             });
 
             // ========== TC_NO_0730 =====================
             // TC_NO_0730 = Verify the Description field enforces a 500-character maximum length
             // Priority   = Low
             // =========================================
-            test('TC_NO_0730: Verify the Category Description field enforces a 500-character maximum length', async () => {
-                await blog.clickCreateNewCategory();
+            test('TC_NO_0730: Verify the Category Description field enforces a 500-character maximum length', async ({ blogCategoryPage }) => {
+                await blogCategoryPage.clickCreateNewCategory();
 
-                await expect(blog.getCategoryDescriptionInput()).toHaveAttribute('maxlength', '500');
+                await expect(blogCategoryPage.getCategoryDescriptionInput()).toHaveAttribute('maxlength', '500');
                 const overlong = 'A'.repeat(600);
-                await blog.getCategoryDescriptionInput().fill(overlong);
-                const actual = await blog.getCategoryDescriptionInput().inputValue();
+                await blogCategoryPage.getCategoryDescriptionInput().fill(overlong);
+                const actual = await blogCategoryPage.getCategoryDescriptionInput().inputValue();
                 expect(actual.length).toBeLessThanOrEqual(500);
 
-                await blog.getCategoryCancelButton().click();
+                await blogCategoryPage.getCategoryCancelButton().click();
             });
 
             // ========== TC_NO_0744 =====================
@@ -176,28 +136,28 @@ test.describe('Hotel Blog Page', () => {
             // Resellers/White Labels pages documented elsewhere in this file, which both accept
             // duplicate names/emails - don't assume this app is consistent across pages.
             // =========================================
-            test('TC_NO_0744: Verify a duplicate Category Name is rejected with an inline slug-taken error', async () => {
+            test('TC_NO_0744: Verify a duplicate Category Name is rejected with an inline slug-taken error', async ({ blogCategoryPage }) => {
                 const name = `QA Explore Dup Category ${Date.now()}`;
 
-                await test.step('Create the first category', async () => {
-                    await blog.createCategory(name, 'QA Meta Title A');
-                    await expect(blog.getCategoryRowByName(name)).toBeVisible({ timeout: 10000 });
+                await step('Create the first category', async () => {
+                    await blogCategoryPage.createCategory(name, 'QA Meta Title A');
+                    await expect(blogCategoryPage.getCategoryRowByName(name)).toBeVisible({ timeout: 10000 });
                 });
 
-                await test.step('Attempt to create a second category with the identical name', async () => {
-                    await blog.clickCreateNewCategory();
-                    await blog.fillCategoryForm({ name, metaTitle: 'QA Meta Title B' });
-                    await blog.getCategorySaveButton().click();
+                await step('Attempt to create a second category with the identical name', async () => {
+                    await blogCategoryPage.clickCreateNewCategory();
+                    await blogCategoryPage.fillCategoryForm({ name, metaTitle: 'QA Meta Title B' });
+                    await blogCategoryPage.getCategorySaveButton().click();
 
-                    await expect(blog.getCategorySlugTakenError()).toBeVisible({ timeout: 5000 });
-                    await expect(blog.getCategoryDrawer()).toBeVisible();
-                    await expect(blog.getCategoryRowByName(name)).toHaveCount(1);
-                    await blog.getCategoryCancelButton().click();
+                    await expect(blogCategoryPage.getCategorySlugTakenError()).toBeVisible({ timeout: 5000 });
+                    await expect(blogCategoryPage.getCategoryDrawer()).toBeVisible();
+                    await expect(blogCategoryPage.getCategoryRowByName(name)).toHaveCount(1);
+                    await blogCategoryPage.getCategoryCancelButton().click();
                 });
 
-                await test.step('Clean up', async () => {
-                    await blog.deleteCategory(name);
-                    await expect(blog.getCategoryRowByName(name)).toHaveCount(0, { timeout: 10000 });
+                await step('Clean up', async () => {
+                    await blogCategoryPage.deleteCategory(name);
+                    await expect(blogCategoryPage.getCategoryRowByName(name)).toHaveCount(0, { timeout: 10000 });
                 });
             });
 
@@ -212,12 +172,12 @@ test.describe('Hotel Blog Page', () => {
             // gap to "fix" - this is the correct/safe way to handle untrusted input, it just
             // means there's no client-side character-set validation to separately test.
             // =========================================
-            test('TC_NO_0745: Verify a Category Name with special characters is accepted and rendered safely', async ({ page }) => {
+            test('TC_NO_0745: Verify a Category Name with special characters is accepted and rendered safely', async ({ page, blogCategoryPage }) => {
                 const name = `QA <script>alert(1)</script> & "Special" ${Date.now()}`;
 
-                await blog.createCategory(name, 'QA Meta Title Special');
+                await blogCategoryPage.createCategory(name, 'QA Meta Title Special');
 
-                const row = blog.getCategoryRowByName(name);
+                const row = blogCategoryPage.getCategoryRowByName(name);
                 await expect(row).toBeVisible({ timeout: 10000 });
                 // If the markup had been injected as real HTML rather than rendered as text,
                 // this would have fired - confirming it stayed inert.
@@ -226,29 +186,12 @@ test.describe('Hotel Blog Page', () => {
                 await page.waitForTimeout(1000);
                 expect(alertFired).toBe(false);
 
-                await blog.deleteCategory(name);
+                await blogCategoryPage.deleteCategory(name);
                 await expect(row).toHaveCount(0, { timeout: 10000 });
             });
         });
 
         test.describe('Authors Tab', () => {
-
-            let loginPage: HotelLoginPage;
-            let dashboardPage: HotelDashboardPage;
-            let blog: BlogPage;
-
-            test.beforeEach(async ({ page }) => {
-                loginPage = new HotelLoginPage(page);
-                dashboardPage = new HotelDashboardPage(page);
-                blog = new BlogPage(page);
-                await test.step('Login with valid active admin credentials and open the Blog Authors tab', async () => {
-                    await loginPage.goto();
-                    await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-                    await expect(page).toHaveURL(/\/dashboard/);
-                    await blog.goto();
-                    await blog.openAuthorsTab();
-                });
-            });
 
             // ========== TC_NO_0737 =====================
             // TC_NO_0737 = Verify the Save button is disabled while Author Name is empty and
@@ -259,15 +202,15 @@ test.describe('Hotel Blog Page', () => {
             // mandatory-field check - both are documented as this app's two distinct validation
             // patterns.
             // =========================================
-            test('TC_NO_0737: Verify Save is disabled while Author Name is empty and enables once a name is entered', async () => {
-                await blog.clickAddNewAuthor();
+            test('TC_NO_0737: Verify Save is disabled while Author Name is empty and enables once a name is entered', async ({ blogAuthorsPage }) => {
+                await blogAuthorsPage.clickAddNewAuthor();
 
-                await expect(blog.getAuthorSaveButton()).toBeDisabled();
+                await expect(blogAuthorsPage.getAuthorSaveButton()).toBeDisabled();
 
-                await blog.fillAuthorName('QA Explore Temp Author');
-                await expect(blog.getAuthorSaveButton()).toBeEnabled();
+                await blogAuthorsPage.fillAuthorName('QA Explore Temp Author');
+                await expect(blogAuthorsPage.getAuthorSaveButton()).toBeEnabled();
 
-                await blog.getAuthorCancelButton().click();
+                await blogAuthorsPage.getAuthorCancelButton().click();
             });
 
             // ========== TC_NO_0746 =====================
@@ -278,13 +221,13 @@ test.describe('Hotel Blog Page', () => {
             // spaces alone don't satisfy it - same "blank submit" family as TC_NO_0737, just
             // with whitespace instead of nothing.
             // =========================================
-            test('TC_NO_0746: Verify a whitespace-only Author Name keeps Save disabled', async () => {
-                await blog.clickAddNewAuthor();
+            test('TC_NO_0746: Verify a whitespace-only Author Name keeps Save disabled', async ({ blogAuthorsPage }) => {
+                await blogAuthorsPage.clickAddNewAuthor();
 
-                await blog.fillAuthorName('   ');
-                await expect(blog.getAuthorSaveButton()).toBeDisabled();
+                await blogAuthorsPage.fillAuthorName('   ');
+                await expect(blogAuthorsPage.getAuthorSaveButton()).toBeDisabled();
 
-                await blog.getAuthorCancelButton().click();
+                await blogAuthorsPage.getAuthorCancelButton().click();
             });
 
             // ========== TC_NO_0747 =====================
@@ -295,14 +238,14 @@ test.describe('Hotel Blog Page', () => {
             // at all - the only requirement is a non-blank (trimmed) value, per TC_NO_0737/
             // TC_NO_0746. Disposable fixture, cleaned up immediately after creation.
             // =========================================
-            test('TC_NO_0747: Verify a single-character Author Name is accepted', async () => {
+            test('TC_NO_0747: Verify a single-character Author Name is accepted', async ({ blogAuthorsPage }) => {
                 const name = 'Z';
 
-                await blog.createAuthor(name);
-                await expect(blog.getAuthorRowByName(name)).toBeVisible({ timeout: 10000 });
+                await blogAuthorsPage.createAuthor(name);
+                await expect(blogAuthorsPage.getAuthorRowByName(name)).toBeVisible({ timeout: 10000 });
 
-                await blog.deleteAuthor(name);
-                await expect(blog.getAuthorRowByName(name)).toHaveCount(0, { timeout: 10000 });
+                await blogAuthorsPage.deleteAuthor(name);
+                await expect(blogAuthorsPage.getAuthorRowByName(name)).toHaveCount(0, { timeout: 10000 });
             });
 
             // ========== TC_NO_0748 =====================
@@ -317,29 +260,29 @@ test.describe('Hotel Blog Page', () => {
             // current behavior, not something to "fix" by adding client-side uniqueness
             // validation.
             // =========================================
-            test('TC_NO_0748: Verify a duplicate Author Name is silently accepted', async () => {
+            test('TC_NO_0748: Verify a duplicate Author Name is silently accepted', async ({ blogAuthorsPage }) => {
                 const name = `QA Explore Dup Author ${Date.now()}`;
 
-                await test.step('Create the first author', async () => {
-                    await blog.createAuthor(name);
-                    await expect(blog.getAuthorRowByName(name)).toBeVisible({ timeout: 10000 });
+                await step('Create the first author', async () => {
+                    await blogAuthorsPage.createAuthor(name);
+                    await expect(blogAuthorsPage.getAuthorRowByName(name)).toBeVisible({ timeout: 10000 });
                 });
 
-                await test.step('Create a second author with the identical name', async () => {
-                    await blog.createAuthor(name);
-                    await expect(blog.getAuthorDialog()).toHaveCount(0, { timeout: 10000 });
-                    await expect(blog.getAuthorRowByName(name)).toHaveCount(2);
+                await step('Create a second author with the identical name', async () => {
+                    await blogAuthorsPage.createAuthor(name);
+                    await expect(blogAuthorsPage.getAuthorDialog()).toHaveCount(0, { timeout: 10000 });
+                    await expect(blogAuthorsPage.getAuthorRowByName(name)).toHaveCount(2);
                 });
 
-                await test.step('Clean up both', async () => {
-                    await blog.deleteAuthor(name);
+                await step('Clean up both', async () => {
+                    await blogAuthorsPage.deleteAuthor(name);
                     // Wait for the first row to actually leave the DOM before deleting the
                     // second - firing both deletes back-to-back risks the second click
                     // resolving against a stale reference to the row the first delete just
                     // removed, silently no-oping and leaving one duplicate behind.
-                    await expect(blog.getAuthorRowByName(name)).toHaveCount(1, { timeout: 10000 });
-                    await blog.deleteAuthor(name);
-                    await expect(blog.getAuthorRowByName(name)).toHaveCount(0, { timeout: 10000 });
+                    await expect(blogAuthorsPage.getAuthorRowByName(name)).toHaveCount(1, { timeout: 10000 });
+                    await blogAuthorsPage.deleteAuthor(name);
+                    await expect(blogAuthorsPage.getAuthorRowByName(name)).toHaveCount(0, { timeout: 10000 });
                 });
             });
         });

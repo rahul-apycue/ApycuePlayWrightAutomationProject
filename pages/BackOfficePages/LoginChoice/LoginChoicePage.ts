@@ -1,7 +1,10 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for LoginChoicePage interactions and locators.
+ * Page Object for /backoffice/login-choice — the fork every successful LoginPage sign-in lands
+ * on. From here the same authenticated session can go into the Back Office dashboard OR the
+ * Hotel Login search (see CreateHotelPage's hotelSearch section) — this page just represents
+ * that fork, not either destination.
  */
 export class LoginChoicePage {
 
@@ -27,18 +30,22 @@ export class LoginChoicePage {
         this.welcomeMessage = page.getByText('Welcome back!');
     }
 
+    /** Navigates directly to login-choice — only valid with an existing session, otherwise the app redirects to login. */
     async goto() {
         await this.page.goto('/backoffice/login-choice');
     }
 
+    /** Takes the Hotel Login fork — lands on the hotel search page. */
     async clickHotelLogin() {
         await this.hotelLoginButton.click();
     }
 
+    /** Takes the Back Office fork — lands on the admin dashboard. */
     async clickBackOfficeLogin() {
         await this.backOfficeButton.click();
     }
 
+    /** Ends the session from this screen — lands back on LoginPage. */
     async clickLogout() {
         await this.logoutButton.click();
     }

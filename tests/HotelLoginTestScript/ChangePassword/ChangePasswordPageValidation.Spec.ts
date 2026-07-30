@@ -1,14 +1,11 @@
-import { test, expect } from '@playwright/test';
-import { HotelLoginPage } from '../../../pages/HotelPages/Login/HotelLoginPage';
-import { HotelDashboardPage } from '../../../pages/HotelPages/Dashboard/HotelDashboardPage';
+import { test, expect } from '../shared/fixtures';
 import { HotelChangePasswordPage } from '../../../pages/HotelPages/ChangePassword/HotelChangePasswordPage';
 import { fetchLatestOtp } from '../shared/otp-utils';
 import { withOtpLock } from '../shared/otp-mutex';
+import { CREDENTIALS, OTP_EMAIL } from '../shared/test-data';
+import { step } from '../../shared/step-logger';
 
-const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
-const ADMIN_PASSWORD = process.env.HOTEL_ADMIN_PASSWORD!;
-const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
-const OTP_EMAIL = process.env.HOTEL_OTP_EMAIL!;
+const { username: ADMIN_USERNAME, propertyCode: ADMIN_PROPERTY_CODE } = CREDENTIALS.admin;
 
 /** Reaches the Set New Password screen with a real OTP, starting from the Change Password step-1 form. */
 async function reachSetNewPasswordScreen(changePasswordPage: HotelChangePasswordPage) {
@@ -26,35 +23,18 @@ async function reachSetNewPasswordScreen(changePasswordPage: HotelChangePassword
 
 test.describe('Hotel Change Password Page', () => {
 
-    let loginPage: HotelLoginPage;
-    let dashboardPage: HotelDashboardPage;
-    let changePasswordPage: HotelChangePasswordPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new HotelLoginPage(page);
-        dashboardPage = new HotelDashboardPage(page);
-        changePasswordPage = new HotelChangePasswordPage(page);
-        await test.step('Login and open Change Password', async () => {
-            await loginPage.goto();
-            await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-            await expect(page).toHaveURL(/\/dashboard/);
-            await dashboardPage.openChangePassword();
-            await expect(page).toHaveURL(/\/dashboard\/change-password/);
-        });
-    });
-
     test.describe('Validation Tests', () => {
 
         // ========== TC_NO_0549 =====================
         // TC_NO_0549 = Verify username field shows required error when left empty
         // Priority   = High
         // =========================================
-        test('TC_NO_0549: Verify username field shows required error when left empty', async ({ page }) => {
-            await test.step('Fill property code, leave username empty, and submit', async () => {
+        test('TC_NO_0549: Verify username field shows required error when left empty', async ({ page, changePasswordPage }) => {
+            await step('Fill property code, leave username empty, and submit', async () => {
                 await changePasswordPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
                 await changePasswordPage.clickVerify();
             });
-            await test.step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
+            await step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
                 await expect(changePasswordPage.getUsernameRequiredError()).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
             });
@@ -64,12 +44,12 @@ test.describe('Hotel Change Password Page', () => {
         // TC_NO_0550 = Verify property code field shows required error when left empty
         // Priority   = High
         // =========================================
-        test('TC_NO_0550: Verify property code field shows required error when left empty', async ({ page }) => {
-            await test.step('Fill username, leave property code empty, and submit', async () => {
+        test('TC_NO_0550: Verify property code field shows required error when left empty', async ({ page, changePasswordPage }) => {
+            await step('Fill username, leave property code empty, and submit', async () => {
                 await changePasswordPage.fillUsername(ADMIN_USERNAME);
                 await changePasswordPage.clickVerify();
             });
-            await test.step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
+            await step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
                 await expect(changePasswordPage.getPropertyCodeRequiredError()).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
             });
@@ -79,11 +59,11 @@ test.describe('Hotel Change Password Page', () => {
         // TC_NO_0551 = Verify both inline validation errors appear together when submitting an empty form
         // Priority   = High
         // =========================================
-        test('TC_NO_0551: Verify both inline validation errors appear together when submitting an empty form', async ({ page }) => {
-            await test.step('Submit the form with all fields empty', async () => {
+        test('TC_NO_0551: Verify both inline validation errors appear together when submitting an empty form', async ({ page, changePasswordPage }) => {
+            await step('Submit the form with all fields empty', async () => {
                 await changePasswordPage.clickVerify();
             });
-            await test.step('Verify both inline errors are shown', async () => {
+            await step('Verify both inline errors are shown', async () => {
                 await expect(changePasswordPage.getUsernameRequiredError()).toBeVisible();
                 await expect(changePasswordPage.getPropertyCodeRequiredError()).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
@@ -97,10 +77,10 @@ test.describe('Hotel Change Password Page', () => {
         // Mirrors ForgotPassword TC_NO_0591 for the authenticated Change Password flow — never
         // covered here before. Never submits a real password change, so no restoration needed.
         // =========================================
-        test('TC_NO_0593: Verify Update Password submission is blocked when any individual policy requirement is unmet', async ({ page }) => {
+        test('TC_NO_0593: Verify Update Password submission is blocked when any individual policy requirement is unmet', async ({ page, changePasswordPage }) => {
             test.setTimeout(120000);
 
-            await test.step('Reach the Set New Password screen with a real OTP', async () => {
+            await step('Reach the Set New Password screen with a real OTP', async () => {
                 await reachSetNewPasswordScreen(changePasswordPage);
             });
 
@@ -112,7 +92,7 @@ test.describe('Hotel Change Password Page', () => {
             ];
 
             for (const c of cases) {
-                await test.step(`Password ${c.label} is rejected on submit`, async () => {
+                await step(`Password ${c.label} is rejected on submit`, async () => {
                     await changePasswordPage.fillNewPassword(c.password);
                     await changePasswordPage.fillConfirmPassword(c.password);
                     expect(await changePasswordPage.isRequirementMet(c.unmet())).toBe(false);
@@ -133,20 +113,20 @@ test.describe('Hotel Change Password Page', () => {
         // never exercised for Change Password. Never completes a real password change — the
         // mismatch is asserted and the test ends there, so no restoration needed.
         // =========================================
-        test('TC_NO_0594: Verify Update Password submission is blocked when the passwords do not match', async ({ page }) => {
+        test('TC_NO_0594: Verify Update Password submission is blocked when the passwords do not match', async ({ changePasswordPage }) => {
             test.setTimeout(120000);
 
-            await test.step('Reach the Set New Password screen with a real OTP', async () => {
+            await step('Reach the Set New Password screen with a real OTP', async () => {
                 await reachSetNewPasswordScreen(changePasswordPage);
             });
 
-            await test.step('Enter two different valid-looking passwords and submit', async () => {
+            await step('Enter two different valid-looking passwords and submit', async () => {
                 await changePasswordPage.fillNewPassword('StrongPass1');
                 await changePasswordPage.fillConfirmPassword('StrongPass2');
                 await changePasswordPage.clickUpdatePassword();
             });
 
-            await test.step('Verify the mismatch error is shown and the change is not applied', async () => {
+            await step('Verify the mismatch error is shown and the change is not applied', async () => {
                 await expect(changePasswordPage.getPasswordMismatchError()).toBeVisible();
                 await expect(changePasswordPage.getNewPasswordInput()).toBeVisible();
                 await expect(changePasswordPage.getPasswordChangedSuccessHeading()).not.toBeVisible();

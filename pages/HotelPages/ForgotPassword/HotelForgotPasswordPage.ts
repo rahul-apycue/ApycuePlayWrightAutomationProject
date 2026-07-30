@@ -1,7 +1,11 @@
 import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for Hotel Forgot Password page interactions and locators.
+ * Page Object for /forgot-password — the public (unauthenticated) OTP-based reset flow:
+ * (1) username + property code -> Verify, (2) confirm the masked email -> Verify & Continue
+ * (sends a real OTP email), (3) enter the 6-digit OTP -> Verify Code, (4) Set New Password.
+ * There is no "reset link" anywhere in this app — see HotelChangePasswordPage for the
+ * authenticated sibling flow that reuses this exact same mechanism.
  */
 export class HotelForgotPasswordPage {
     private page: Page;

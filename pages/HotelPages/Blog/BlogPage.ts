@@ -76,6 +76,22 @@ export class BlogPage {
         await this.getAlertDialog().getByRole('button', { name: /^Cancel$/i }).click();
     }
 
+    // Confirmed live 2026-07-30: deleting a Category or Author currently assigned to a post is
+    // BLOCKED, not silent — an exception to this app's usual silent-failure pattern documented
+    // elsewhere. The flow is TWO sequential alertdialogs, not one: the normal delete-confirm
+    // appears first as usual, but clicking ITS Delete button reveals a second, different
+    // alertdialog ("Cannot Delete Category" / "Cannot Delete Author" — "You can't delete this
+    // category/author because it is already in use.") with a single OK button, and the row is never
+    // actually removed. Same locator strategy covers both since the heading text always starts
+    // with "Cannot Delete".
+    getCannotDeleteDialog(): Locator {
+        return this.page.getByRole('alertdialog').filter({ hasText: /Cannot Delete/i });
+    }
+
+    getCannotDeleteDialogOkButton(): Locator {
+        return this.getCannotDeleteDialog().getByRole('button', { name: /^OK$/i });
+    }
+
     // ============================= Posts tab =============================
 
     private postSearchInput(): Locator {
@@ -359,8 +375,27 @@ export class BlogPage {
         return this.getAuthorDialog().getByRole('button', { name: /^Cancel$/i });
     }
 
+    // Confirmed live 2026-07-30: the Add/Edit Author dialog has a single hidden file input
+    // (accept=".png,.jpg,.jpeg,.webp,.avif", max 30MB) behind a "Drop Your Author Image Here"
+    // dropzone. Unlike Manage Media, there is NO separate "commit" step — setInputFiles()
+    // immediately shows a live preview and relabels the button to "Change Image", but the
+    // actual upload+name are both persisted together by the normal Save click.
+    getAuthorPhotoInput(): Locator {
+        return this.getAuthorDialog().locator('input[type="file"]');
+    }
+
+    // The Avatar column's <img> for a given author row — confirmed live its src is a real
+    // data:image/... URI matching the uploaded bytes once Save completes, not a placeholder.
+    getAuthorAvatarImage(name: string): Locator {
+        return this.getAuthorRowByName(name).first().locator('img');
+    }
+
     async fillAuthorName(name: string) {
         await this.getAuthorNameInput().fill(name);
+    }
+
+    async uploadAuthorPhoto(fileName: string, mimeType: string, buffer: Buffer) {
+        await this.getAuthorPhotoInput().setInputFiles({ name: fileName, mimeType, buffer });
     }
 
     async createAuthor(name: string) {
@@ -403,9 +438,13 @@ export class BlogPage {
         await this.getAutomationToggle().click();
     }
 
-    // Only rendered once the toggle is ON.
+    // Only rendered once the toggle is ON. Confirmed live 2026-07-30: index 0 is actually the
+    // top-nav property switcher, NOT Frequency — Frequency is the SECOND combobox on the page
+    // once the automation fields are revealed. (Bug fixed here; nothing called this before.)
+    // Real options confirmed live: exactly "1/3/5/7 Posts Per Week" — there is no daily option,
+    // so scheduling cadence can never be finer than weekly (see CLAUDE.md's Blog Automation note).
     getFrequencyCombobox(): Locator {
-        return this.page.getByRole('combobox').first();
+        return this.page.getByRole('combobox').nth(1);
     }
 
     getDaysOfWeekCombobox(): Locator {
@@ -457,6 +496,44 @@ export class BlogPage {
 
     async resetAutomationSettings() {
         await this.getAutomationResetButton().click();
+    }
+
+    // ============================= Post editor (Category/Author assignment) =============================
+    // Only meaningful when `page` is currently on /website/blog/edit/{uuid}, reached via
+    // clickPostEdit() or right after createPostWithTopic(). Confirmed live 2026-07-30: the
+    // editor's right sidebar exposes "Category Name *" and "Author Name *" as the first two
+    // comboboxes on the page, in that fixed order (a third, "Select Category for CTA *" inside
+    // the collapsible Advanced section, defaults to the same value but is independently
+    // editable — not covered here).
+
+    getEditorCategoryCombobox(): Locator {
+        return this.page.getByRole('combobox').nth(0);
+    }
+
+    getEditorAuthorCombobox(): Locator {
+        return this.page.getByRole('combobox').nth(1);
+    }
+
+    async selectEditorCategory(name: string) {
+        await this.getEditorCategoryCombobox().click();
+        await this.page.getByRole('option', { name, exact: true }).click();
+    }
+
+    async selectEditorAuthor(name: string) {
+        await this.getEditorAuthorCombobox().click();
+        await this.page.getByRole('option', { name, exact: true }).click();
+    }
+
+    // Confirmed live 2026-07-30: the editor's top toolbar has no plain "Save" button — it's
+    // "Save Draft" (icon-glyph-concatenated accessible name "edit_square Save Draft", same
+    // quirk as Website Builder/Studio buttons), alongside Publish. Save Draft persists field
+    // edits (Category/Author/etc.) without changing the post's Published/Draft status.
+    getEditorSaveButton(): Locator {
+        return this.page.getByRole('button', { name: /Save Draft/i });
+    }
+
+    async saveEditorChanges() {
+        await this.getEditorSaveButton().click();
     }
 }
 

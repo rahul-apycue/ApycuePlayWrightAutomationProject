@@ -1,30 +1,7 @@
-import { test, expect } from '@playwright/test';
-import { HotelLoginPage } from '../../../pages/HotelPages/Login/HotelLoginPage';
-import { HotelDashboardPage } from '../../../pages/HotelPages/Dashboard/HotelDashboardPage';
-import { WebsiteBuilderPage } from '../../../pages/HotelPages/WebsiteBuilder/WebsiteBuilderPage';
-
-const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
-const ADMIN_PASSWORD = process.env.HOTEL_ADMIN_PASSWORD!;
-const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
+import { test, expect } from '../shared/fixtures';
+import { step } from '../../shared/step-logger';
 
 test.describe('Hotel Website Builder Page', () => {
-
-    let loginPage: HotelLoginPage;
-    let dashboardPage: HotelDashboardPage;
-    let builder: WebsiteBuilderPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new HotelLoginPage(page);
-        dashboardPage = new HotelDashboardPage(page);
-        builder = new WebsiteBuilderPage(page);
-        await test.step('Login with valid active admin credentials and open Website Builder', async () => {
-            await loginPage.goto();
-            await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-            await expect(page).toHaveURL(/\/dashboard/);
-            await builder.goto();
-            await expect(builder.getPageHeading()).toBeVisible();
-        });
-    });
 
     test.describe('Validation Tests', () => {
 
@@ -35,18 +12,18 @@ test.describe('Hotel Website Builder Page', () => {
         // carries maxlength="30". Uses a disposable copy so the rename never touches a real
         // template.
         // =========================================
-        test('TC_NO_0702: Verify the rename field enforces a 30-character maximum length', async ({ page }) => {
+        test('TC_NO_0702: Verify the rename field enforces a 30-character maximum length', async ({ page, websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable copy and open its rename field', async () => {
+            await step('Create a disposable copy and open its rename field', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.getRenamePencil(copyName).click({ force: true });
             });
 
             let overlongInput = '';
-            await test.step('Verify the input carries maxlength=30 and truncates longer input', async () => {
+            await step('Verify the input carries maxlength=30 and truncates longer input', async () => {
                 const input = page.locator('input[maxlength="30"]').first();
                 await expect(input).toBeVisible();
                 await expect(input).toHaveAttribute('maxlength', '30');
@@ -58,7 +35,7 @@ test.describe('Hotel Website Builder Page', () => {
                 await input.press('Enter');
             });
 
-            await test.step('Clean up the disposable (renamed) copy', async () => {
+            await step('Clean up the disposable (renamed) copy', async () => {
                 const truncatedName = overlongInput.slice(0, 30);
                 await builder.deleteCard(truncatedName);
                 await expect(builder.getCardByName(truncatedName)).toHaveCount(0, { timeout: 10000 });
@@ -73,17 +50,17 @@ test.describe('Hotel Website Builder Page', () => {
         // name - the card keeps its last name. Uses a disposable copy so the rename never touches
         // a real template.
         // =========================================
-        test('TC_NO_0708: Verify submitting an empty rename field is rejected and the previous name is retained', async () => {
+        test('TC_NO_0708: Verify submitting an empty rename field is rejected and the previous name is retained', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable copy and open its rename field', async () => {
+            await step('Create a disposable copy and open its rename field', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.openRenamePencil(copyName);
             });
 
-            await test.step('Clear the field, press Enter, and verify the name is unchanged', async () => {
+            await step('Clear the field, press Enter, and verify the name is unchanged', async () => {
                 const input = builder.getActiveRenameInput();
                 await input.fill('');
                 expect(await input.inputValue()).toBe('');
@@ -91,7 +68,7 @@ test.describe('Hotel Website Builder Page', () => {
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 5000 });
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });

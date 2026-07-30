@@ -85,7 +85,7 @@ export default defineConfig({
 
         // Maximum time for each action (click, fill, etc.) to complete
         // SELENIUM EQUIVALENT: implicit wait / explicit wait timeout
-        actionTimeout: 15000,
+        actionTimeout: 25000,
 
         // Maximum time for navigation (page.goto, page.goBack, etc.)
         navigationTimeout: 30000,

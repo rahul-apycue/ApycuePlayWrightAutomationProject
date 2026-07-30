@@ -1,7 +1,9 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for ManageMediaPage interactions and locators.
+ * Page Object for /backoffice/manage-media — per-hotel image library. Reaching an actual
+ * upload/delete surface requires selecting a hotel, then a category, then a subcategory (see
+ * the CATEGORY / SUBCATEGORY section below) — there's no single "media list" view.
  */
 export class ManageMediaPage {
 
@@ -49,6 +51,7 @@ export class ManageMediaPage {
         await this.page.waitForTimeout(1000);
     }
 
+    /** Polls until the page has left its initial loading state, in whichever end state the current hotel/category selection produces. */
     async waitForPageContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
         await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => { });
@@ -71,14 +74,17 @@ export class ManageMediaPage {
     // ==================== CATEGORY / SUBCATEGORY + UPLOAD/DELETE ====================
     // Confirmed live 2026-07-24: a hotel must be selected, then a category, then a
     // subcategory, before the upload dropzone and media grid for that specific bucket appear.
+    /** First combobox on the page — only meaningful once a hotel is selected. */
     getCategoryCombobox() {
         return this.page.getByRole('combobox').first();
     }
 
+    /** Second combobox — stays disabled until a Category is picked (hence the wait in selectCategoryAndSubcategory()). */
     getSubcategoryCombobox() {
         return this.page.getByRole('combobox').nth(1);
     }
 
+    /** Full selection sequence needed before any upload dropzone appears — see class-level note. */
     async selectCategoryAndSubcategory(category: string, subcategory: string) {
         await this.getCategoryCombobox().click();
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });

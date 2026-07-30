@@ -1,3 +1,10 @@
+/**
+ * Generates disposable-but-realistic user identities for Create User tests, sourced live from
+ * fakenamegenerator.com (+ its paired fakemailgenerator.com inbox) rather than hardcoded values —
+ * needed because the app's own duplicate-email rejection means a fixed test email couldn't be
+ * reused across runs. Falls back to a synthetic identity if the external site is unreachable
+ * or its markup has changed, so a third-party outage doesn't take down these tests entirely.
+ */
 import { BrowserContext, Page } from '@playwright/test';
 
 export type CreateUserTestData = {
@@ -7,10 +14,12 @@ export type CreateUserTestData = {
     username: string;
 };
 
+/** Strips a string down to lowercase alphanumerics — used to build safe username fragments from arbitrary names. */
 function sanitizeToken(value: string): string {
     return value.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+/** Synthetic identity used when the live fakenamegenerator.com flow fails for any reason. */
 function buildFallbackUserData(): CreateUserTestData {
     const stamp = Date.now().toString().slice(-6);
     const firstName = 'Rahul';
@@ -21,6 +30,7 @@ function buildFallbackUserData(): CreateUserTestData {
     return { firstName, lastName, email, username };
 }
 
+/** Pulls first/last name out of the generator page's <h3> identity heading. */
 function extractNameFromFakeNameHtml(html: string): { firstName: string; lastName: string } | null {
     const headingMatch = html.match(/<h3>\s*([A-Za-z][A-Za-z'\-.\s]+)\s*<\/h3>/i);
     if (!headingMatch?.[1]) {
@@ -38,6 +48,7 @@ function extractNameFromFakeNameHtml(html: string): { firstName: string; lastNam
     return { firstName, lastName };
 }
 
+/** After following the generated identity's "activate" link, reads the resulting disposable inbox address off fakemailgenerator.com. */
 async function readActivatedEmailFromFakeMailPage(activationPage: Page): Promise<string | null> {
     try {
         // Sequence requested: click COPY after activation.

@@ -3,6 +3,7 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
+import { step } from '../../shared/step-logger';
 
 const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
@@ -26,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('Manage Hotels - UI Tests', () => {
 
     test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to Manage Hotels', async () => {
+        await step('Login as admin and navigate to Manage Hotels', async () => {
             await loginPage.goto();
             await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
@@ -42,7 +43,7 @@ test.describe('Manage Hotels - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0150: Verify Manage Hotels page loads with correct heading', async () => {
-        await test.step('Verify "Manage Hotels" heading is visible', async () => {
+        await step('Verify "Manage Hotels" heading is visible', async () => {
             await expect(manageHotelsPage.getPageHeading()).toBeVisible();
         });
     });
@@ -52,7 +53,7 @@ test.describe('Manage Hotels - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0151: Verify Manage Hotels page URL is correct', async ({ page }) => {
-        await test.step('Verify URL is /backoffice/manage-hotels', async () => {
+        await step('Verify URL is /backoffice/manage-hotels', async () => {
             await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
         });
     });
@@ -62,10 +63,10 @@ test.describe('Manage Hotels - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0152: Verify Manage Hotels page displays hotel list or empty state', async ({ page }) => {
-        await test.step('Wait for content to load', async () => {
+        await step('Wait for content to load', async () => {
             await page.waitForTimeout(2000);
         });
-        await test.step('Verify hotel list or empty state is displayed', async () => {
+        await step('Verify hotel list or empty state is displayed', async () => {
             const hasTable     = await manageHotelsPage.getHotelTable().isVisible().catch(() => false);
             const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
             const pageLoaded   = await manageHotelsPage.getPageHeading().isVisible().catch(() => false);
@@ -78,7 +79,7 @@ test.describe('Manage Hotels - UI Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0153: Verify search input is visible on Manage Hotels page', async () => {
-        await test.step('Verify search input is present on the page', async () => {
+        await step('Verify search input is present on the page', async () => {
             const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
             await expect(manageHotelsPage.getPageHeading()).toBeVisible();
             expect(hasSearch !== undefined).toBeTruthy();

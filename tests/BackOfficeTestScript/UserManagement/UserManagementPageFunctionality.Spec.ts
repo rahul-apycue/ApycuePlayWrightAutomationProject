@@ -1,50 +1,17 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { UserManagementPage } from '../../../pages/BackOfficePages/UserManagement/UserManagementPage';
+import { test, expect } from '../shared/fixtures';
 import { getCreateUserDataFromFakeNameGenerator } from './UserManagementTestUtils';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
+import { step } from '../../shared/step-logger';
 
 test.describe('User Management Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let userManagementPage: UserManagementPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    userManagementPage = new UserManagementPage(page);
-});
-
 test.describe('User Management - Functional Tests', () => {
-
-    test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to User Management', async () => {
-            await loginPage.goto();
-            await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-            await dashboardPage.getUserManagementMenu().click();
-            await expect(page).toHaveURL(/\/backoffice\/users/);
-            await userManagementPage.waitForListContent(25000);
-        });
-    });
 
     // ========== TC_NO_0161 =====================
     // TC_NO_0161 = Verify searching for an existing user returns results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0161: Verify searching for an existing user returns results', async () => {
-        await test.step('Search for a known username', async () => {
+    test('TC_NO_0161: Verify searching for an existing user returns results', async ({ userManagementPage }) => {
+        await step('Search for a known username', async () => {
             const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
             if (hasSearch) {
                 await userManagementPage.searchUser('admin');
@@ -61,8 +28,8 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0162 = Verify searching for a non-existent user shows no results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0162: Verify searching for a non-existent user shows no results', async () => {
-        await test.step('Search for a non-existent user', async () => {
+    test('TC_NO_0162: Verify searching for a non-existent user shows no results', async ({ userManagementPage }) => {
+        await step('Search for a non-existent user', async () => {
             const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
             if (hasSearch) {
                 await userManagementPage.searchUser('xyznonexistentuser99999');
@@ -79,7 +46,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0371 = Verify a sortable column can be clicked without breaking table render
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0371: Verify a sortable column can be clicked without breaking table render', async () => {
+    test('TC_NO_0371: Verify a sortable column can be clicked without breaking table render', async ({ userManagementPage }) => {
         const usernameHeader = userManagementPage.getUserTable().getByText(/Username/i).first();
         const isHeaderVisible = await usernameHeader.isVisible().catch(() => false);
         if (isHeaderVisible) {
@@ -94,7 +61,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0372 = Verify pagination controls are usable when multiple pages are available
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0372: Verify pagination controls are usable when multiple pages are available', async () => {
+    test('TC_NO_0372: Verify pagination controls are usable when multiple pages are available', async ({ userManagementPage }) => {
         const nextVisible = await userManagementPage.getPaginationNext().isVisible().catch(() => false);
         if (!nextVisible) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -121,7 +88,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0373 = Verify deactivate/reactivate action is available for listed users
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0373: Verify deactivate/reactivate action is available for listed users', async ({ page }) => {
+    test('TC_NO_0373: Verify deactivate/reactivate action is available for listed users', async ({ page, userManagementPage }) => {
         await userManagementPage.waitForListContent(25000);
 
         const actionButtons = page.getByRole('button', { name: /Deactivate|Reactivate/i });
@@ -137,7 +104,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0374 = Verify edit action opens Edit User form
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0374: Verify edit action opens Edit User form', async ({ page }) => {
+    test('TC_NO_0374: Verify edit action opens Edit User form', async ({ userManagementPage }) => {
         const editButtons = userManagementPage.getEditButtons();
         const editCount = await editButtons.count().catch(() => 0);
         if (editCount === 0) {
@@ -165,7 +132,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0375 = Verify Create User and Cancel returns to User Management listing
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0375: Verify Create User and Cancel returns to User Management listing', async ({ page }) => {
+    test('TC_NO_0375: Verify Create User and Cancel returns to User Management listing', async ({ page, userManagementPage }) => {
         const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
         if (!hasCreateButton) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -189,7 +156,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0376 = Verify Create User submits successfully with valid details
     // Priority   = High
     // =========================================
-    test('TC_NO_0376: Verify Create User submits successfully with valid details', async ({ page }) => {
+    test('TC_NO_0376: Verify Create User submits successfully with valid details', async ({ page, userManagementPage }) => {
         const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
         if (!hasCreateButton) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -231,7 +198,7 @@ test.describe('User Management - Functional Tests', () => {
     // TC_NO_0377 = Verify Edit User saves updated first name and persists the change
     // Priority   = High
     // =========================================
-    test('TC_NO_0377: Verify Edit User saves updated first name and persists the change', async ({ page }) => {
+    test('TC_NO_0377: Verify Edit User saves updated first name and persists the change', async ({ page, userManagementPage }) => {
         await userManagementPage.waitForListContent(25000);
 
         const editButtons = userManagementPage.getEditButtons();
@@ -301,7 +268,7 @@ test.describe('User Management - Functional Tests', () => {
     // Deactivate does) — Confirm Reactivation is a direct click. Creates one dedicated test user
     // via the fake-identity helper (same as TC_NO_0376) and restores it to Active before finishing.
     // =========================================
-    test('TC_NO_0611: Verify Deactivate then Reactivate actually toggles a user\'s status', async ({ page }) => {
+    test('TC_NO_0611: Verify Deactivate then Reactivate actually toggles a user\'s status', async ({ page, userManagementPage }) => {
         test.setTimeout(90000);
         const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
         if (!hasCreateButton) {
@@ -311,7 +278,7 @@ test.describe('User Management - Functional Tests', () => {
 
         const testUser = await getCreateUserDataFromFakeNameGenerator(page.context());
 
-        await test.step('Create a dedicated test user', async () => {
+        await step('Create a dedicated test user', async () => {
             await userManagementPage.getAddUserButton().click();
             await userManagementPage.waitForCreateUserFormContent(25000);
             await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
@@ -327,7 +294,7 @@ test.describe('User Management - Functional Tests', () => {
             await userManagementPage.waitForListContent(25000);
         });
 
-        await test.step('Deactivate the test user with a reason and verify status becomes Inactive', async () => {
+        await step('Deactivate the test user with a reason and verify status becomes Inactive', async () => {
             await userManagementPage.searchUser(testUser.email);
             const row = userManagementPage.getRowByText(testUser.email);
             await expect(row).toBeVisible();
@@ -341,7 +308,7 @@ test.describe('User Management - Functional Tests', () => {
             await expect(userManagementPage.getRowDeactivateButton(rowAfter)).toHaveCount(0);
         });
 
-        await test.step('Reactivate the test user and verify status returns to Active', async () => {
+        await step('Reactivate the test user and verify status returns to Active', async () => {
             await userManagementPage.searchUser(testUser.email);
             const row = userManagementPage.getRowByText(testUser.email);
             await userManagementPage.getRowReactivateButton(row).click();
@@ -357,4 +324,3 @@ test.describe('User Management - Functional Tests', () => {
 });
 
 });
-

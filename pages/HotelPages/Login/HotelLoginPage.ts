@@ -1,7 +1,9 @@
 import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for Hotel Login page interactions and locators.
+ * Page Object for /login — the Hotel suite's own username + password + property code sign-in
+ * (distinct from the Back Office's email+password LoginPage; these are separate account systems).
+ * On success, lands on /dashboard.
  */
 export class HotelLoginPage {
     private page: Page;
@@ -32,6 +34,7 @@ export class HotelLoginPage {
         this.propertyCodeInput = page.locator('input[name="hotelCode"]').first();
         this.signInButton = page.getByRole('button', { name: /^Sign In$/i });
         this.forgotPasswordLink = page.getByRole('link', { name: /Forgot Password\?/i });
+        // The show/hide-password eye icon, targeted as "the icon sitting next to the password input".
         this.passwordToggle = page.locator('input[name="password"] ~ div span.material-symbols-outlined').first();
         this.pageHeading = page.getByRole('heading', { name: /Let's Get You Sign In/i });
         this.pageSubtext = page.getByText(/Please provide your sign in details to continue/i);

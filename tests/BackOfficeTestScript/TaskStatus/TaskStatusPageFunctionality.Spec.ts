@@ -3,6 +3,7 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { TaskStatusPage } from '../../../pages/BackOfficePages/TaskStatus/TaskStatusPage';
+import { step } from '../../shared/step-logger';
 
 const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
@@ -27,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('Task Status - Functional Tests', () => {
 
     test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to Task Status', async () => {
+        await step('Login as admin and navigate to Task Status', async () => {
             await loginPage.goto();
             await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
@@ -43,11 +44,11 @@ test.describe('Task Status - Functional Tests', () => {
     // Priority   = High
     // =========================================
     test('TC_NO_0202: Verify refreshing Task Status page does not lose the session', async ({ page }) => {
-        await test.step('Reload the Task Status page', async () => {
+        await step('Reload the Task Status page', async () => {
             await page.reload();
             await page.waitForTimeout(1500);
         });
-        await test.step('Verify user is still on Task Status page after reload', async () => {
+        await step('Verify user is still on Task Status page after reload', async () => {
             await expect(page).toHaveURL(/\/backoffice\/task-status/);
             const headingVisible = await taskStatusPage.getPageHeading().isVisible().catch(() => false);
             const urlCorrect     = page.url().includes('/backoffice/task-status');
@@ -60,10 +61,10 @@ test.describe('Task Status - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0203: Verify Refresh button reloads task list without navigating away', async ({ page }) => {
-        await test.step('Wait for page to fully load', async () => {
+        await step('Wait for page to fully load', async () => {
             await page.waitForTimeout(1500);
         });
-        await test.step('Check if Refresh button is available', async () => {
+        await step('Check if Refresh button is available', async () => {
             const hasRefresh = await taskStatusPage.getRefreshButton().isVisible().catch(() => false);
             if (hasRefresh) {
                 await taskStatusPage.getRefreshButton().click();
@@ -81,10 +82,10 @@ test.describe('Task Status - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0204: Verify filtering by status updates the task list', async ({ page }) => {
-        await test.step('Wait for page to fully load', async () => {
+        await step('Wait for page to fully load', async () => {
             await page.waitForTimeout(1500);
         });
-        await test.step('Apply status filter if available', async () => {
+        await step('Apply status filter if available', async () => {
             const hasFilter = await taskStatusPage.getStatusFilterDropdown().isVisible().catch(() => false);
             if (hasFilter) {
                 await taskStatusPage.getStatusFilterDropdown().click();

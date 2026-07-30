@@ -1,12 +1,15 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for ManageHotelsPage interactions and locators.
+ * Page Object for /backoffice/manage-hotels — the admin hotel list: search/filter, pagination,
+ * Edit dialog, and the Deactivate/Reactivate reason-modal flow shared in shape with Manage
+ * Reseller / White Label Partner / User Management (see the section further down).
  */
 export class ManageHotelsPage {
 
     private page: Page;
 
+    // ==================== LIST PAGE ELEMENTS ====================
     private pageHeading: Locator;
     private searchInput: Locator;
     private hotelCodeSearchInput: Locator;
@@ -39,19 +42,24 @@ export class ManageHotelsPage {
         // and items-per-page ("25"). Scoped by their preceding <label> rather than index.
         this.countryFilterCombobox = page.locator('label').filter({ hasText: /^Country$/i }).locator('xpath=following::*[@role="combobox"][1]').first();
         this.statusFilterCombobox = page.locator('label').filter({ hasText: /^Status$/i }).locator('xpath=following::*[@role="combobox"][1]').first();
+        // No stable label/role to scope by, so this relies on items-per-page being the LAST
+        // combobox on the page — fragile if the UI ever adds another combobox after it.
         this.itemsPerPageCombobox = page.getByRole('combobox').last();
         this.clearFiltersButton = page.getByRole('button', { name: /Clear Filters/i });
     }
 
+    /** Navigates directly to the Manage Hotels list (bypasses the dashboard menu click). */
     async goto() {
         await this.page.goto('/backoffice/manage-hotels');
     }
 
+    /** Types into the ambiguous Hotel Name/Code search box and waits out the list's debounce. */
     async searchHotel(query: string) {
         await this.searchInput.fill(query);
         await this.page.waitForTimeout(2000);
     }
 
+    /** Same as searchHotel but for the dedicated Hotel Code field; clears first to avoid stale text. */
     async searchHotelByCode(code: string) {
         await this.hotelCodeSearchInput.fill('');
         await this.hotelCodeSearchInput.fill(code);
@@ -60,10 +68,12 @@ export class ManageHotelsPage {
 
     getHotelCodeSearchInput() { return this.hotelCodeSearchInput; }
 
+    /** The first data row currently rendered — used when a test just needs "any" row. */
     getFirstRow() {
         return this.getTableBodyRows().first();
     }
 
+    /** Clears the search box and waits for the (now-unfiltered) list to settle. */
     async clearSearch() {
         await this.searchInput.clear();
         await this.page.waitForTimeout(1000);
@@ -81,10 +91,12 @@ export class ManageHotelsPage {
     getItemsPerPageCombobox() { return this.itemsPerPageCombobox; }
     getClearFiltersButton() { return this.clearFiltersButton; }
 
+    /** The numbered pagination button for a specific page (e.g. "2"), matched by exact label. */
     getPaginationPageButton(pageNumber: number | string) {
         return this.page.getByRole('button', { name: new RegExp(`^${pageNumber}$`) });
     }
 
+    /** Opens any of the three filter comboboxes and picks a named option (Country/Status/items-per-page). */
     async selectFilterOption(combobox: Locator, optionName: string | RegExp) {
         await combobox.click();
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
@@ -92,10 +104,14 @@ export class ManageHotelsPage {
         await this.page.waitForTimeout(1200);
     }
 
+    // ==================== TABLE / ROWS ====================
+
+    /** Broader row locator (table rows OR ARIA rows) — use when the exact markup isn't known yet. */
     getTableRows() {
         return this.page.locator('table tbody tr, [role="row"]');
     }
 
+    /** Strict `<table><tbody><tr>` rows — use once the table's real markup is confirmed. */
     getTableBodyRows() {
         return this.page.locator('table tbody tr');
     }
@@ -112,6 +128,7 @@ export class ManageHotelsPage {
         return this.page.getByRole('button', { name: /View|Details/i });
     }
 
+    /** The "Showing X to Y of Z" (or similar) summary text above/below the table. */
     getResultsCount() {
         return this.page.getByText(/total|showing|results/i).first();
     }
@@ -124,14 +141,17 @@ export class ManageHotelsPage {
         return this.page.getByRole('button', { name: /Deactivate|Disable|Set Inactive|Inactive/i });
     }
 
+    /** Fallback for builds that render the active/inactive state as a toggle/checkbox, not a button. */
     getDeactivateToggles() {
         return this.page.locator('table tbody tr [role="switch"], table tbody tr input[type="checkbox"]');
     }
 
+    /** Scoped to a specific row — every Active row shows exactly this button, never Reactivate. */
     getRowDeactivateButton(row: Locator) {
         return row.getByRole('button', { name: /^Deactivate$/i });
     }
 
+    /** Scoped to a specific row — every Inactive row shows exactly this button, never Deactivate. */
     getRowReactivateButton(row: Locator) {
         return row.getByRole('button', { name: /^Reactivate$/i });
     }
@@ -144,6 +164,7 @@ export class ManageHotelsPage {
     // old locator counted "[2]" — the 2nd combobox in the whole document, not the
     // dialog — and silently matched nothing inside the dialog).
 
+    /** The currently-open Radix dialog, whatever its content — Deactivate/Reactivate/Edit all use this shell. */
     getDialog() {
         return this.page.getByRole('dialog');
     }
@@ -154,10 +175,12 @@ export class ManageHotelsPage {
         return this.getDialog().getByRole('heading', { name: /Deactivate Hotel/i });
     }
 
+    /** The reason dropdown inside the Deactivate dialog — placeholder reads "Select reason for deactivation". */
     getDeactivateReasonCombobox() {
         return this.getDialog().getByRole('combobox');
     }
 
+    /** Submits the Deactivate dialog — a no-op click (dialog stays open) if no reason is selected yet. */
     getConfirmDeactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
     }
@@ -168,10 +191,12 @@ export class ManageHotelsPage {
         return this.getDialog().getByRole('heading', { name: /Reactivate Hotel/i });
     }
 
+    /** The reason dropdown inside the Reactivate dialog — separate locator from Deactivate's for readability, same markup shape. */
     getReactivateReasonCombobox() {
         return this.getDialog().getByRole('combobox');
     }
 
+    /** Submits the Reactivate dialog. */
     getConfirmReactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
     }
@@ -185,6 +210,7 @@ export class ManageHotelsPage {
         return this.getDialog().getByRole('button', { name: /^Close$/i });
     }
 
+    /** A specific option inside the currently-open reason dropdown, matched by its label. */
     getReasonOption(name: string | RegExp) {
         return this.page.getByRole('option', { name });
     }
@@ -203,6 +229,7 @@ export class ManageHotelsPage {
         }
     }
 
+    /** Opens the given action's reason dropdown, picks a SPECIFIC reason by label, and confirms. */
     async selectReasonAndConfirm(action: 'deactivate' | 'reactivate', reason: string) {
         const combobox = action === 'deactivate' ? this.getDeactivateReasonCombobox() : this.getReactivateReasonCombobox();
         await combobox.click();
@@ -238,14 +265,18 @@ export class ManageHotelsPage {
         return pickedReason;
     }
 
+    // ==================== EDIT DIALOG ====================
+
     getEditDialogHeading() {
         return this.page.getByRole('heading', { name: /Edit Hotel|Update Hotel|Edit/i });
     }
 
+    /** Broader than getDialog() — also matches non-role="dialog" open panels (data-state="open"), for builds that render Edit as a side panel instead of a modal. */
     getEditDialogContainer() {
         return this.page.locator('[role="dialog"], [data-state="open"]').first();
     }
 
+    /** Found by walking from the "Hotel Name" <label> to the next <input> — no stable id/name attribute to target directly. */
     getEditHotelNameInput() {
         const dialog = this.getEditDialogContainer();
         return dialog
@@ -255,6 +286,7 @@ export class ManageHotelsPage {
             .first();
     }
 
+    /** Same label-to-next-input strategy as getEditHotelNameInput(), scoped to the "City" field. */
     getEditCityInput() {
         const dialog = this.getEditDialogContainer();
         return dialog
@@ -269,6 +301,7 @@ export class ManageHotelsPage {
         return dialog.getByRole('button', { name: /Update|Save/i }).first();
     }
 
+    /** Generic inline field-validation error — matches whichever error-styling class the current build uses. */
     getInlineValidationError() {
         return this.page.locator('[role="alert"], .text-red-500, .text-destructive, [class*="error"]').first();
     }

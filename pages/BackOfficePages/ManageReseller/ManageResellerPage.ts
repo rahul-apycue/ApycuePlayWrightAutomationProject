@@ -1,7 +1,9 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for ManageResellerPage interactions and locators.
+ * Page Object for /backoffice/manage-resellers — reseller list, Create/Edit form, and the
+ * Deactivate/Reactivate reason-modal flow (same shape as Manage Hotels / White Label Partner /
+ * User Management, see the section below).
  */
 export class ManageResellerPage {
 
@@ -69,6 +71,11 @@ export class ManageResellerPage {
         await this.page.waitForTimeout(1000);
     }
 
+    /**
+     * Polls (rather than a single wait) until the list has settled into one of its three
+     * possible end states — has rows, an empty table shell, or a "no results" message —
+     * since which one appears depends on data that isn't known ahead of time.
+     */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
         await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
@@ -84,6 +91,7 @@ export class ManageResellerPage {
         }
     }
 
+    /** Same polling approach as waitForListContent(), but for the Create/Edit form having actually rendered. */
     async waitForFormContent(timeout = 20000) {
         const start = Date.now();
         while (Date.now() - start < timeout) {
@@ -98,6 +106,7 @@ export class ManageResellerPage {
         }
     }
 
+    /** Opens a combobox and picks a named option; falls back to keyboard nav if the option isn't found by role (covers non-Radix native <select> variants). */
     async selectComboboxOption(combobox: Locator, optionText: string) {
         await combobox.click();
         const option = this.page.getByRole('option', { name: new RegExp(`^${optionText}$`, 'i') }).first();
@@ -182,18 +191,22 @@ export class ManageResellerPage {
         return this.getDialog().getByRole('heading', { name: /Reactivate Reseller/i });
     }
 
+    /** Reason dropdown inside the Deactivate dialog. */
     getDeactivateReasonCombobox() {
         return this.getDialog().getByRole('combobox');
     }
 
+    /** Reason dropdown inside the Reactivate dialog (separate locator from Deactivate's for readability, same markup shape). */
     getReactivateReasonCombobox() {
         return this.getDialog().getByRole('combobox');
     }
 
+    /** Submits the Deactivate dialog — a no-op click (dialog stays open) if no reason is selected yet. */
     getConfirmDeactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
     }
 
+    /** Submits the Reactivate dialog. */
     getConfirmReactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
     }
@@ -207,6 +220,7 @@ export class ManageResellerPage {
         return this.getDialog().getByRole('button', { name: /^Close$/i });
     }
 
+    /** A specific option inside the currently-open reason dropdown, matched by its label. */
     getReasonOption(name: string | RegExp) {
         return this.page.getByRole('option', { name });
     }
@@ -225,6 +239,7 @@ export class ManageResellerPage {
         }
     }
 
+    /** Opens the given action's reason dropdown, picks a SPECIFIC reason by label, and confirms. */
     async selectReasonAndConfirm(action: 'deactivate' | 'reactivate', reason: string) {
         const combobox = action === 'deactivate' ? this.getDeactivateReasonCombobox() : this.getReactivateReasonCombobox();
         await combobox.click();

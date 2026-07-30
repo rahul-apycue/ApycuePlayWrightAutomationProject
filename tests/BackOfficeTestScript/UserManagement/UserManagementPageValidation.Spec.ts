@@ -1,45 +1,16 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { UserManagementPage } from '../../../pages/BackOfficePages/UserManagement/UserManagementPage';
+import { test, expect } from '../shared/fixtures';
 import { getCreateUserDataFromFakeNameGenerator } from './UserManagementTestUtils';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
+import { step } from '../../shared/step-logger';
 
 test.describe('User Management Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let userManagementPage: UserManagementPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    userManagementPage = new UserManagementPage(page);
-});
-
 test.describe('User Management - Validation Tests', () => {
-    test.beforeEach(async ({ page }) => {
-        await loginPage.goto();
-        await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-        await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-        await loginChoicePage.clickBackOfficeLogin();
-        await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-        await dashboardPage.getUserManagementMenu().click();
-        await expect(page).toHaveURL(/\/backoffice\/users/);
-        await expect(userManagementPage.getPageHeading()).toBeVisible();
-        await userManagementPage.waitForListContent(25000);
-    });
 
     // ========== TC_NO_0366 =====================
     // TC_NO_0366 = Verify clearing search input resets query and keeps page stable
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0366: Verify clearing search input resets query and keeps page stable', async () => {
+    test('TC_NO_0366: Verify clearing search input resets query and keeps page stable', async ({ userManagementPage }) => {
         const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
         if (!hasSearch) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -60,7 +31,7 @@ test.describe('User Management - Validation Tests', () => {
     // TC_NO_0367 = Verify whitespace-only search does not break User Management page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0367: Verify whitespace-only search does not break User Management page', async ({ page }) => {
+    test('TC_NO_0367: Verify whitespace-only search does not break User Management page', async ({ page, userManagementPage }) => {
         const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
         if (!hasSearch) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -77,7 +48,7 @@ test.describe('User Management - Validation Tests', () => {
     // TC_NO_0368 = Verify special-character search input is handled safely
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0368: Verify special-character search input is handled safely', async ({ page }) => {
+    test('TC_NO_0368: Verify special-character search input is handled safely', async ({ page, userManagementPage }) => {
         const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
         if (!hasSearch) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -93,7 +64,7 @@ test.describe('User Management - Validation Tests', () => {
     // TC_NO_0369 = Verify long search input is accepted without crashing
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0369: Verify long search input is accepted without crashing', async ({ page }) => {
+    test('TC_NO_0369: Verify long search input is accepted without crashing', async ({ page, userManagementPage }) => {
         const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
         if (!hasSearch) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -109,7 +80,7 @@ test.describe('User Management - Validation Tests', () => {
     // TC_NO_0370 = Verify Create User form blocks submission with empty mandatory fields
     // Priority   = High
     // =========================================
-    test('TC_NO_0370: Verify Create User form blocks submission with empty mandatory fields', async ({ page }) => {
+    test('TC_NO_0370: Verify Create User form blocks submission with empty mandatory fields', async ({ page, userManagementPage }) => {
         const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
         if (!hasCreateButton) {
             await expect(userManagementPage.getPageHeading()).toBeVisible();
@@ -149,7 +120,7 @@ test.describe('User Management - Validation Tests', () => {
     // TC_NO_0378 = Verify Edit User blocks Save Changes on invalid email format
     // Priority   = High
     // =========================================
-    test('TC_NO_0378: Verify Edit User blocks Save Changes on invalid email format', async ({ page }) => {
+    test('TC_NO_0378: Verify Edit User blocks Save Changes on invalid email format', async ({ page, userManagementPage }) => {
         await userManagementPage.waitForListContent(25000);
 
         const editButtons = userManagementPage.getEditButtons();
@@ -187,7 +158,7 @@ test.describe('User Management - Validation Tests', () => {
     // test user via the fake-identity helper (same as TC_NO_0376) to establish the "already in
     // use" email — the duplicate attempt itself never persists, so only one record is added.
     // =========================================
-    test('TC_NO_0612: Verify Create User form blocks submit when the email is already in use', async ({ page }) => {
+    test('TC_NO_0612: Verify Create User form blocks submit when the email is already in use', async ({ page, userManagementPage }) => {
         test.setTimeout(90000);
         const hasCreateButton = await userManagementPage.getAddUserButton().isVisible().catch(() => false);
         if (!hasCreateButton) {
@@ -197,7 +168,7 @@ test.describe('User Management - Validation Tests', () => {
 
         const testUser = await getCreateUserDataFromFakeNameGenerator(page.context());
 
-        await test.step('Create the original user', async () => {
+        await step('Create the original user', async () => {
             await userManagementPage.getAddUserButton().click();
             await userManagementPage.waitForCreateUserFormContent(25000);
             await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
@@ -213,7 +184,7 @@ test.describe('User Management - Validation Tests', () => {
             await userManagementPage.waitForListContent(25000);
         });
 
-        await test.step('Attempt to create a second user with the same email and verify it is rejected', async () => {
+        await step('Attempt to create a second user with the same email and verify it is rejected', async () => {
             await userManagementPage.getAddUserButton().click();
             await userManagementPage.waitForCreateUserFormContent(25000);
             await userManagementPage.selectComboboxOption(userManagementPage.getRoleCombobox(), 'Support');
@@ -232,4 +203,3 @@ test.describe('User Management - Validation Tests', () => {
 });
 
 });
-

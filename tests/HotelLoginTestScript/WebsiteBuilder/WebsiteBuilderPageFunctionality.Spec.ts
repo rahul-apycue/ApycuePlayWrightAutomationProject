@@ -1,31 +1,8 @@
-import { test, expect } from '@playwright/test';
-import { HotelLoginPage } from '../../../pages/HotelPages/Login/HotelLoginPage';
-import { HotelDashboardPage } from '../../../pages/HotelPages/Dashboard/HotelDashboardPage';
-import { WebsiteBuilderPage } from '../../../pages/HotelPages/WebsiteBuilder/WebsiteBuilderPage';
+import { test, expect } from '../shared/fixtures';
 import { WebsiteStudioPage } from '../../../pages/HotelPages/WebsiteStudio/WebsiteStudioPage';
-
-const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
-const ADMIN_PASSWORD = process.env.HOTEL_ADMIN_PASSWORD!;
-const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
+import { step } from '../../shared/step-logger';
 
 test.describe('Hotel Website Builder Page', () => {
-
-    let loginPage: HotelLoginPage;
-    let dashboardPage: HotelDashboardPage;
-    let builder: WebsiteBuilderPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new HotelLoginPage(page);
-        dashboardPage = new HotelDashboardPage(page);
-        builder = new WebsiteBuilderPage(page);
-        await test.step('Login with valid active admin credentials and open Website Builder', async () => {
-            await loginPage.goto();
-            await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
-            await expect(page).toHaveURL(/\/dashboard/);
-            await builder.goto();
-            await expect(builder.getPageHeading()).toBeVisible();
-        });
-    });
 
     test.describe('Functional Tests', () => {
 
@@ -38,14 +15,14 @@ test.describe('Hotel Website Builder Page', () => {
         // disabled). Purely observational against whatever templates already exist for the
         // shared test property - no mutation needed.
         // =========================================
-        test('TC_NO_0689: Verify only Unpublished templates expose a Delete option', async () => {
-            await test.step('Find the currently Published template and verify it has no Delete button', async () => {
+        test('TC_NO_0689: Verify only Unpublished templates expose a Delete option', async ({ websiteBuilderPage: builder }) => {
+            await step('Find the currently Published template and verify it has no Delete button', async () => {
                 const publishedName = await builder.getPublishedCardName();
                 expect(publishedName).not.toBeNull();
                 await expect(builder.getDeleteButton(publishedName!)).toHaveCount(0);
             });
 
-            await test.step('Verify every Unpublished template has a Delete button', async () => {
+            await step('Verify every Unpublished template has a Delete button', async () => {
                 const names = await builder.getCardNames();
                 for (const name of names) {
                     if (await builder.getCardStatus(name) === 'Unpublished') {
@@ -62,18 +39,18 @@ test.describe('Hotel Website Builder Page', () => {
         // than a real pre-existing card, so the shared property's real template set is
         // untouched.
         // =========================================
-        test('TC_NO_0690: Verify deleting an Unpublished template removes it from the list', async () => {
+        test('TC_NO_0690: Verify deleting an Unpublished template removes it from the list', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable copy to delete', async () => {
+            await step('Create a disposable copy to delete', async () => {
                 const countBefore = await builder.getCardCount();
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await expect(builder.getCards()).toHaveCount(countBefore + 1);
             });
 
-            await test.step('Delete the copy and verify it is removed', async () => {
+            await step('Delete the copy and verify it is removed', async () => {
                 const countBeforeDelete = await builder.getCardCount();
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
@@ -88,21 +65,21 @@ test.describe('Hotel Website Builder Page', () => {
         // duplicate (not a new AI generation) named "Copy of {original}" and always created
         // Unpublished, regardless of whether the source was Published or Unpublished.
         // =========================================
-        test('TC_NO_0691: Verify "Make a copy" duplicates a template as a new Unpublished entry', async () => {
+        test('TC_NO_0691: Verify "Make a copy" duplicates a template as a new Unpublished entry', async ({ websiteBuilderPage: builder }) => {
             const publishedName = await builder.getPublishedCardName();
             expect(publishedName).not.toBeNull();
             const copyName = `Copy of ${publishedName}`;
 
-            await test.step('Make a copy of the Published template', async () => {
+            await step('Make a copy of the Published template', async () => {
                 await builder.makeCopy(publishedName!);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Verify the copy is Unpublished even though its source is Published', async () => {
+            await step('Verify the copy is Unpublished even though its source is Published', async () => {
                 expect(await builder.getCardStatus(copyName)).toBe('Unpublished');
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
@@ -121,24 +98,24 @@ test.describe('Hotel Website Builder Page', () => {
         // execution isn't necessarily a regression - re-run in isolation first (see CLAUDE.md's
         // "Flakiness under parallel load").
         // =========================================
-        test('TC_NO_0692: Verify only one template can be Published at a time', async () => {
+        test('TC_NO_0692: Verify only one template can be Published at a time', async ({ websiteBuilderPage: builder }) => {
             const originalPublished = await builder.getPublishedCardName();
             expect(originalPublished).not.toBeNull();
             const copyName = `Copy of ${originalPublished}`;
 
-            await test.step('Create a disposable copy and publish it', async () => {
+            await step('Create a disposable copy and publish it', async () => {
                 await builder.makeCopy(originalPublished!);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.publishCard(copyName);
                 await expect(builder.getUnpublishButton(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Verify the previously-Published template automatically became Unpublished', async () => {
+            await step('Verify the previously-Published template automatically became Unpublished', async () => {
                 expect(await builder.getCardStatus(originalPublished!)).toBe('Unpublished');
                 expect(await builder.getCardStatus(copyName)).toBe('Published');
             });
 
-            await test.step('Restore: unpublish the copy, re-publish the original, delete the copy', async () => {
+            await step('Restore: unpublish the copy, re-publish the original, delete the copy', async () => {
                 await builder.unpublishCard(copyName);
                 await expect(builder.getPublishButton(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.publishCard(originalPublished!);
@@ -147,7 +124,7 @@ test.describe('Hotel Website Builder Page', () => {
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
 
-            await test.step('Verify the original template is Published again', async () => {
+            await step('Verify the original template is Published again', async () => {
                 expect(await builder.getCardStatus(originalPublished!)).toBe('Published');
             });
         });
@@ -161,15 +138,15 @@ test.describe('Hotel Website Builder Page', () => {
         // to the grid uses builder.goto() again rather than page.goBack() (goBack() unwinds past
         // the builder's own history entry to /dashboard).
         // =========================================
-        test('TC_NO_0693: Verify the Edit button opens the website page-builder editor', async () => {
+        test('TC_NO_0693: Verify the Edit button opens the website page-builder editor', async ({ websiteBuilderPage: builder }) => {
             const name = await builder.getFirstOriginalCardName();
 
-            await test.step('Click Edit and verify the page-builder editor loads', async () => {
+            await step('Click Edit and verify the page-builder editor loads', async () => {
                 await builder.clickEdit(name);
                 await expect(builder.getEditorAllPagesHeading()).toBeVisible({ timeout: 15000 });
             });
 
-            await test.step('Return to the Website Builder grid', async () => {
+            await step('Return to the Website Builder grid', async () => {
                 await builder.goto();
                 await expect(builder.getPageHeading()).toBeVisible();
             });
@@ -186,16 +163,16 @@ test.describe('Hotel Website Builder Page', () => {
         // load artifact - reproduced with --workers=1), so this asserts the button produces one
         // of those two real, working outcomes rather than hardcoding just the one first observed.
         // =========================================
-        test('TC_NO_0694: Verify Preview on an Unpublished template opens a preview or shows a slug-not-configured message', async ({ page, context }) => {
+        test('TC_NO_0694: Verify Preview on an Unpublished template opens a preview or shows a slug-not-configured message', async ({ page, context, websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable, never-published copy', async () => {
+            await step('Create a disposable, never-published copy', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Click Preview and verify it either opens a preview tab or shows the slug-not-configured toast', async () => {
+            await step('Click Preview and verify it either opens a preview tab or shows the slug-not-configured toast', async () => {
                 const popupPromise = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
                 await builder.clickPreview(copyName);
                 const popup = await popupPromise;
@@ -208,7 +185,7 @@ test.describe('Hotel Website Builder Page', () => {
                 }
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
@@ -219,7 +196,7 @@ test.describe('Hotel Website Builder Page', () => {
         // a new tab
         // Priority   = High
         // =========================================
-        test('TC_NO_0695: Verify the Visit button on the Published template opens the live site in a new tab', async ({ context }) => {
+        test('TC_NO_0695: Verify the Visit button on the Published template opens the live site in a new tab', async ({ context, websiteBuilderPage: builder }) => {
             const publishedName = await builder.getPublishedCardName();
             expect(publishedName).not.toBeNull();
 
@@ -240,22 +217,22 @@ test.describe('Hotel Website Builder Page', () => {
         // with no toast. Uses a disposable copy so the rename (and its cleanup) never touches a
         // real template.
         // =========================================
-        test('TC_NO_0696: Verify renaming a template via the pencil icon updates its display name', async () => {
+        test('TC_NO_0696: Verify renaming a template via the pencil icon updates its display name', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
             const renamedTo = 'QA Rename Test';
 
-            await test.step('Create a disposable copy to rename', async () => {
+            await step('Create a disposable copy to rename', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Rename it and verify the new name is displayed', async () => {
+            await step('Rename it and verify the new name is displayed', async () => {
                 await builder.renameCard(copyName, renamedTo);
                 await expect(builder.getCardByName(renamedTo)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(renamedTo);
                 await expect(builder.getCardByName(renamedTo)).toHaveCount(0, { timeout: 10000 });
             });
@@ -274,7 +251,7 @@ test.describe('Hotel Website Builder Page', () => {
         // If the cap hasn't been reached, this documents the current count and skips rather than
         // faking the precondition.
         // =========================================
-        test('TC_NO_0697: Verify Generate Website is disabled once the property has 12 templates', async ({ page }) => {
+        test('TC_NO_0697: Verify Generate Website is disabled once the property has 12 templates', async ({ page, websiteBuilderPage: builder }) => {
             const count = await builder.getCardCount();
             test.skip(count < 12, `Property currently has ${count}/12 templates - cannot verify the cap without spending real generation slots to reach it. Re-run once the property is naturally at 12.`);
 
@@ -291,27 +268,27 @@ test.describe('Hotel Website Builder Page', () => {
         // dialog closes and the card is untouched. Uses a disposable copy so a false-negative
         // here (an accidental real delete) never costs a real template.
         // =========================================
-        test('TC_NO_0703: Verify Cancel on the Delete confirmation dialog does not delete the template', async () => {
+        test('TC_NO_0703: Verify Cancel on the Delete confirmation dialog does not delete the template', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable copy', async () => {
+            await step('Create a disposable copy', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Open the Delete dialog and click Cancel', async () => {
+            await step('Open the Delete dialog and click Cancel', async () => {
                 await builder.getDeleteButton(copyName).click();
                 await expect(builder.getDialog()).toBeVisible();
                 await builder.cancelDialog();
             });
 
-            await test.step('Verify the template still exists', async () => {
+            await step('Verify the template still exists', async () => {
                 await expect(builder.getDialog()).toHaveCount(0);
                 await expect(builder.getCardByName(copyName)).toBeVisible();
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
@@ -324,29 +301,29 @@ test.describe('Hotel Website Builder Page', () => {
         // Uses a disposable copy as the Cancel target so the real Published template for the
         // property is never touched by this test.
         // =========================================
-        test('TC_NO_0704: Verify Cancel on the Publish confirmation dialog does not publish the template', async () => {
+        test('TC_NO_0704: Verify Cancel on the Publish confirmation dialog does not publish the template', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
             const publishedBefore = await builder.getPublishedCardName();
 
-            await test.step('Create a disposable copy', async () => {
+            await step('Create a disposable copy', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
             });
 
-            await test.step('Open the Publish dialog and click Cancel', async () => {
+            await step('Open the Publish dialog and click Cancel', async () => {
                 await builder.getPublishButton(copyName).click();
                 await expect(builder.getDialog()).toBeVisible();
                 await builder.cancelDialog();
             });
 
-            await test.step('Verify the copy is still Unpublished and the real Published template is unchanged', async () => {
+            await step('Verify the copy is still Unpublished and the real Published template is unchanged', async () => {
                 await expect(builder.getDialog()).toHaveCount(0);
                 expect(await builder.getCardStatus(copyName)).toBe('Unpublished');
                 expect(await builder.getPublishedCardName()).toBe(publishedBefore);
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
@@ -359,17 +336,17 @@ test.describe('Hotel Website Builder Page', () => {
         // Runs directly against the real Published template - safe because Cancel is a no-op
         // (confirmed live), so the property's Published state is never actually changed.
         // =========================================
-        test('TC_NO_0705: Verify Cancel on the Unpublish confirmation dialog does not unpublish the template', async () => {
+        test('TC_NO_0705: Verify Cancel on the Unpublish confirmation dialog does not unpublish the template', async ({ websiteBuilderPage: builder }) => {
             const publishedName = await builder.getPublishedCardName();
             expect(publishedName).not.toBeNull();
 
-            await test.step('Open the Unpublish dialog and click Cancel', async () => {
+            await step('Open the Unpublish dialog and click Cancel', async () => {
                 await builder.getUnpublishButton(publishedName!).click();
                 await expect(builder.getDialog()).toBeVisible();
                 await builder.cancelDialog();
             });
 
-            await test.step('Verify the template is still Published', async () => {
+            await step('Verify the template is still Published', async () => {
                 await expect(builder.getDialog()).toHaveCount(0);
                 expect(await builder.getCardStatus(publishedName!)).toBe('Published');
             });
@@ -381,24 +358,24 @@ test.describe('Hotel Website Builder Page', () => {
         // Confirmed live 2026-07-28: Escape reverts the inline rename input back to the
         // original name - distinct from blur (see TC_NO_0707), which commits instead.
         // =========================================
-        test('TC_NO_0706: Verify pressing Escape while renaming discards the edit', async () => {
+        test('TC_NO_0706: Verify pressing Escape while renaming discards the edit', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
 
-            await test.step('Create a disposable copy and start renaming it', async () => {
+            await step('Create a disposable copy and start renaming it', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.openRenamePencil(copyName);
                 await builder.getActiveRenameInput().fill('SHOULD NOT SAVE');
             });
 
-            await test.step('Press Escape and verify the original name is retained', async () => {
+            await step('Press Escape and verify the original name is retained', async () => {
                 await builder.getActiveRenameInput().press('Escape');
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 5000 });
                 await expect(builder.getCardByName('SHOULD NOT SAVE')).toHaveCount(0);
             });
 
-            await test.step('Clean up the disposable copy', async () => {
+            await step('Clean up the disposable copy', async () => {
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
             });
@@ -411,24 +388,24 @@ test.describe('Hotel Website Builder Page', () => {
         // Confirmed live 2026-07-28: unlike Escape, losing focus commits the edit - a real, easy
         // to get wrong assumption (naively expecting only Enter to save).
         // =========================================
-        test('TC_NO_0707: Verify clicking away from the rename field commits the new name', async () => {
+        test('TC_NO_0707: Verify clicking away from the rename field commits the new name', async ({ websiteBuilderPage: builder }) => {
             const originalName = await builder.getFirstOriginalCardName();
             const copyName = `Copy of ${originalName}`;
             const renamedTo = 'QA Blur Commit Test';
 
-            await test.step('Create a disposable copy and start renaming it', async () => {
+            await step('Create a disposable copy and start renaming it', async () => {
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
                 await builder.openRenamePencil(copyName);
                 await builder.getActiveRenameInput().fill(renamedTo);
             });
 
-            await test.step('Click elsewhere (blur) and verify the new name was committed', async () => {
+            await step('Click elsewhere (blur) and verify the new name was committed', async () => {
                 await builder.getPageHeading().click();
                 await expect(builder.getCardByName(renamedTo)).toBeVisible({ timeout: 5000 });
             });
 
-            await test.step('Clean up the disposable (renamed) copy', async () => {
+            await step('Clean up the disposable (renamed) copy', async () => {
                 await builder.deleteCard(renamedTo);
                 await expect(builder.getCardByName(renamedTo)).toHaveCount(0, { timeout: 10000 });
             });

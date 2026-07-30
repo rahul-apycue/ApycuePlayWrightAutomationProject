@@ -1,48 +1,17 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
+import { test, expect } from '../shared/fixtures';
 import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
+import { step } from '../../shared/step-logger';
 
 test.describe('Manage Hotels Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let manageHotelsPage: ManageHotelsPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    manageHotelsPage = new ManageHotelsPage(page);
-});
-
 test.describe('Manage Hotels - Functional Tests', () => {
-
-    test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to Manage Hotels', async () => {
-            await loginPage.goto();
-            await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-            await dashboardPage.getManageHotelsMenu().click();
-            await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
-        });
-    });
 
     // ========== TC_NO_0154 =====================
     // TC_NO_0154 = Verify searching for an existing hotel returns results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0154: Verify searching for an existing hotel returns results', async () => {
-        await test.step('Search for a known hotel term', async () => {
+    test('TC_NO_0154: Verify searching for an existing hotel returns results', async ({ manageHotelsPage }) => {
+        await step('Search for a known hotel term', async () => {
             const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
             if (hasSearch) {
                 await manageHotelsPage.searchHotel('hotel');
@@ -59,8 +28,8 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // TC_NO_0155 = Verify searching for a non-existent hotel shows no results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0155: Verify searching for a non-existent hotel shows no results', async () => {
-        await test.step('Search for a non-existent hotel', async () => {
+    test('TC_NO_0155: Verify searching for a non-existent hotel shows no results', async ({ manageHotelsPage }) => {
+        await step('Search for a non-existent hotel', async () => {
             const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
             if (hasSearch) {
                 await manageHotelsPage.searchHotel('xyznonexistent99999');
@@ -77,8 +46,8 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // TC_NO_0301 = Verify clicking a sortable header keeps table render stable
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0301: Verify clicking a sortable header keeps table render stable', async () => {
-        await test.step('Click first sortable column header if available', async () => {
+    test('TC_NO_0301: Verify clicking a sortable header keeps table render stable', async ({ manageHotelsPage }) => {
+        await step('Click first sortable column header if available', async () => {
             const rowCountBefore = await manageHotelsPage.getTableRows().count().catch(() => 0);
             const headers = manageHotelsPage.getSortableHeaders();
             const headerCount = await headers.count().catch(() => 0);
@@ -103,8 +72,8 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // TC_NO_0302 = Verify deactivate control is available for at least one listed hotel
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0302: Verify deactivate control is available for at least one listed hotel', async () => {
-        await test.step('Validate deactivate action visibility on hotel list', async () => {
+    test('TC_NO_0302: Verify deactivate control is available for at least one listed hotel', async ({ manageHotelsPage }) => {
+        await step('Validate deactivate action visibility on hotel list', async () => {
             await expect(manageHotelsPage.getHotelTable()).toBeVisible();
 
             // Wait until table is not in skeleton-loading state.
@@ -160,7 +129,7 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // read there returns false for BOTH buttons — which would make the early-return below wrongly
         // conclude "already Active" and skip reactivating a genuinely Inactive hotel. Every loaded
         // hotel row shows exactly one of Deactivate/Reactivate, so wait for one to appear.
-        async function searchAndSettle(code: string) {
+        async function searchAndSettle(manageHotelsPage: ManageHotelsPage, code: string) {
             await manageHotelsPage.searchHotelByCode(code);
             const row = manageHotelsPage.getFirstRow();
             await expect(
@@ -169,9 +138,9 @@ test.describe('Manage Hotels - Functional Tests', () => {
             return row;
         }
 
-        async function ensureActive(code: string) {
+        async function ensureActive(manageHotelsPage: ManageHotelsPage, code: string) {
             for (let attempt = 0; attempt < 4; attempt++) {
-                const row = await searchAndSettle(code);
+                const row = await searchAndSettle(manageHotelsPage, code);
                 if (await manageHotelsPage.getRowDeactivateButton(row).isVisible().catch(() => false)) {
                     return; // already Active
                 }
@@ -180,21 +149,21 @@ test.describe('Manage Hotels - Functional Tests', () => {
             }
             // Final assertion — if a shared hotel is still Inactive here, fail loudly rather
             // than silently leaving broken state for every downstream test.
-            const row = await searchAndSettle(code);
+            const row = await searchAndSettle(manageHotelsPage, code);
             await expect(manageHotelsPage.getRowDeactivateButton(row)).toBeVisible();
         }
 
-        test.beforeEach(async () => {
-            await test.step('Ensure both test hotels start Active', async () => {
-                await ensureActive(HOTEL_CODE_A);
-                await ensureActive(HOTEL_CODE_B);
+        test.beforeEach(async ({ manageHotelsPage }) => {
+            await step('Ensure both test hotels start Active', async () => {
+                await ensureActive(manageHotelsPage, HOTEL_CODE_A);
+                await ensureActive(manageHotelsPage, HOTEL_CODE_B);
             });
         });
 
-        test.afterEach(async () => {
-            await test.step('Restore both test hotels to Active', async () => {
-                await ensureActive(HOTEL_CODE_A);
-                await ensureActive(HOTEL_CODE_B);
+        test.afterEach(async ({ manageHotelsPage }) => {
+            await step('Restore both test hotels to Active', async () => {
+                await ensureActive(manageHotelsPage, HOTEL_CODE_A);
+                await ensureActive(manageHotelsPage, HOTEL_CODE_B);
             });
         });
 
@@ -206,19 +175,19 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // TC_NO_0554 = Verify selecting a reason and clicking "Confirm Deactivation" successfully deactivates the hotel
         // Priority   = High
         // =========================================
-        test('TC_NO_0554: Verify selecting a reason and clicking "Confirm Deactivation" successfully deactivates the hotel', async () => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
+        test('TC_NO_0554: Verify selecting a reason and clicking "Confirm Deactivation" successfully deactivates the hotel', async ({ manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowDeactivateButton(row).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Select a reason and click Confirm Deactivation', async () => {
+            await step('Select a reason and click Confirm Deactivation', async () => {
                 await manageHotelsPage.selectAnyReasonAndConfirm('deactivate');
             });
 
-            await test.step('Verify the hotel is now Inactive (its row shows Reactivate instead of Deactivate)', async () => {
+            await step('Verify the hotel is now Inactive (its row shows Reactivate instead of Deactivate)', async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await expect(manageHotelsPage.getRowReactivateButton(row)).toBeVisible();
@@ -230,19 +199,19 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // Priority   = High
         // Choosing "Other" reveals a required "Please specify" textarea; the automation fills it with
         // "Testing Purpose" (only for the "Other" option) before confirming, and the hotel deactivates.
-        test('TC_NO_0561: Verify selecting "Other" reason with a specified note deactivates the hotel', async () => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
+        test('TC_NO_0561: Verify selecting "Other" reason with a specified note deactivates the hotel', async ({ manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowDeactivateButton(row).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Select "Other", provide the required specific reason, and Confirm Deactivation', async () => {
+            await step('Select "Other", provide the required specific reason, and Confirm Deactivation', async () => {
                 await manageHotelsPage.selectReasonAndConfirm('deactivate', 'Other');
             });
 
-            await test.step('Verify the hotel is now Inactive', async () => {
+            await step('Verify the hotel is now Inactive', async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await expect(manageHotelsPage.getRowReactivateButton(row)).toBeVisible();
@@ -255,21 +224,21 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // Confirmed live: the Confirm button stays ENABLED, but clicking it with no reason chosen is
         // rejected — the modal simply stays open (the product blocks submission rather than showing a
         // separate error message), and the hotel is left untouched.
-        test('TC_NO_0564: Verify Confirm Deactivation is rejected when no reason is selected', async ({ page }) => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
+        test('TC_NO_0564: Verify Confirm Deactivation is rejected when no reason is selected', async ({ page, manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
                 await expect(manageHotelsPage.getDeactivateReasonCombobox()).toHaveText(/Select reason for deactivation/i);
             });
 
-            await test.step('Click Confirm Deactivation without picking a reason and verify it is rejected', async () => {
+            await step('Click Confirm Deactivation without picking a reason and verify it is rejected', async () => {
                 await manageHotelsPage.getConfirmDeactivationButton().click();
                 await page.waitForTimeout(1500);
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Dismiss the modal and verify the hotel is still Active', async () => {
+            await step('Dismiss the modal and verify the hotel is still Active', async () => {
                 await manageHotelsPage.getDialogCancelButton().click();
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await expect(manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow())).toBeVisible();
@@ -280,8 +249,8 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // Priority   = High
         // The "Please specify" textarea is mandatory for "Other"; submitting it empty is rejected the
         // same way (modal stays open, hotel untouched). This is the negative counterpart of TC_NO_0561.
-        test('TC_NO_0565: Verify Confirm Deactivation is rejected when "Other" is chosen without a specified note', async ({ page }) => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A} and choose "Other"`, async () => {
+        test('TC_NO_0565: Verify Confirm Deactivation is rejected when "Other" is chosen without a specified note', async ({ page, manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A} and choose "Other"`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
@@ -291,14 +260,14 @@ test.describe('Manage Hotels - Functional Tests', () => {
                 await expect(manageHotelsPage.getSpecifyReasonInput()).toBeVisible();
             });
 
-            await test.step('Leave the specify field empty, click Confirm Deactivation, and verify it is rejected', async () => {
+            await step('Leave the specify field empty, click Confirm Deactivation, and verify it is rejected', async () => {
                 await expect(manageHotelsPage.getSpecifyReasonInput()).toHaveValue('');
                 await manageHotelsPage.getConfirmDeactivationButton().click();
                 await page.waitForTimeout(1500);
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Dismiss the modal and verify the hotel is still Active', async () => {
+            await step('Dismiss the modal and verify the hotel is still Active', async () => {
                 await manageHotelsPage.getDialogCancelButton().click();
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await expect(manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow())).toBeVisible();
@@ -307,19 +276,19 @@ test.describe('Manage Hotels - Functional Tests', () => {
 
         // TC_NO_0566 = Verify Cancel dismisses the Deactivate modal without changing the hotel
         // Priority   = Medium
-        test('TC_NO_0566: Verify Cancel closes the Deactivate modal and leaves the hotel Active', async () => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A} and pick a reason`, async () => {
+        test('TC_NO_0566: Verify Cancel closes the Deactivate modal and leaves the hotel Active', async ({ manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A} and pick a reason`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Click Cancel and verify the modal closes', async () => {
+            await step('Click Cancel and verify the modal closes', async () => {
                 await manageHotelsPage.getDialogCancelButton().click();
                 await expect(manageHotelsPage.getDialog()).toHaveCount(0);
             });
 
-            await test.step('Verify the hotel is still Active', async () => {
+            await step('Verify the hotel is still Active', async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await expect(manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow())).toBeVisible();
             });
@@ -327,19 +296,19 @@ test.describe('Manage Hotels - Functional Tests', () => {
 
         // TC_NO_0567 = Verify the Close (X) control dismisses the Deactivate modal without changing the hotel
         // Priority   = Medium
-        test('TC_NO_0567: Verify the Close (X) control closes the Deactivate modal and leaves the hotel Active', async () => {
-            await test.step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
+        test('TC_NO_0567: Verify the Close (X) control closes the Deactivate modal and leaves the hotel Active', async ({ manageHotelsPage }) => {
+            await step(`Open the Deactivate modal for hotel ${HOTEL_CODE_A}`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
             });
 
-            await test.step('Click the Close (X) control and verify the modal closes', async () => {
+            await step('Click the Close (X) control and verify the modal closes', async () => {
                 await manageHotelsPage.getDialogCloseButton().click();
                 await expect(manageHotelsPage.getDialog()).toHaveCount(0);
             });
 
-            await test.step('Verify the hotel is still Active', async () => {
+            await step('Verify the hotel is still Active', async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await expect(manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow())).toBeVisible();
             });
@@ -350,10 +319,10 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // Confirmed live: cancelling correctly clears the selection for that same hotel. This pins down
         // the boundary of the carryover defect in TC_NO_0552 — the stale value only leaks after a
         // CONFIRMED action carries into a DIFFERENT hotel's modal, not after a plain cancel.
-        test('TC_NO_0568: Verify the deactivation reason resets when the same hotel\'s modal is reopened after Cancel', async ({ page }) => {
+        test('TC_NO_0568: Verify the deactivation reason resets when the same hotel\'s modal is reopened after Cancel', async ({ page, manageHotelsPage }) => {
             let pickedReason = '';
 
-            await test.step(`Open hotel ${HOTEL_CODE_A}'s Deactivate modal, pick a reason, then Cancel`, async () => {
+            await step(`Open hotel ${HOTEL_CODE_A}'s Deactivate modal, pick a reason, then Cancel`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 await manageHotelsPage.getDeactivateReasonCombobox().click();
@@ -366,7 +335,7 @@ test.describe('Manage Hotels - Functional Tests', () => {
                 await expect(manageHotelsPage.getDialog()).toHaveCount(0);
             });
 
-            await test.step('Reopen the same hotel\'s Deactivate modal and verify the reason is back to the placeholder', async () => {
+            await step('Reopen the same hotel\'s Deactivate modal and verify the reason is back to the placeholder', async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 await manageHotelsPage.getRowDeactivateButton(manageHotelsPage.getFirstRow()).click();
                 const reasonText = (await manageHotelsPage.getDeactivateReasonCombobox().innerText()).trim();
@@ -385,17 +354,17 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // next hotel's Deactivate modal instead of resetting to the placeholder — i.e. it actively flags
         // the carryover bug as a defect rather than tolerating it, and will go green once the product
         // resets the field correctly. Confirmed reproducing live on 2026-07-23.
-        test('TC_NO_0552: Verify deactivation reason does not carry over to the next hotel\'s deactivate modal', async () => {
+        test('TC_NO_0552: Verify deactivation reason does not carry over to the next hotel\'s deactivate modal', async ({ manageHotelsPage }) => {
             let pickedReason = '';
 
-            await test.step(`Deactivate hotel ${HOTEL_CODE_A}, selecting an arbitrary reason`, async () => {
+            await step(`Deactivate hotel ${HOTEL_CODE_A}, selecting an arbitrary reason`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowDeactivateButton(row).click();
                 pickedReason = await manageHotelsPage.selectAnyReasonAndConfirm('deactivate');
             });
 
-            await test.step(`Open the deactivate modal for hotel ${HOTEL_CODE_B} and verify hotel ${HOTEL_CODE_A}'s reason is not auto-filled`, async () => {
+            await step(`Open the deactivate modal for hotel ${HOTEL_CODE_B} and verify hotel ${HOTEL_CODE_A}'s reason is not auto-filled`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_B);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowDeactivateButton(row).click();
@@ -417,10 +386,10 @@ test.describe('Manage Hotels - Functional Tests', () => {
         // Same as TC_NO_0552 but on the Reactivate modal: FAILS (red) whenever the previous hotel's
         // reactivation reason is still pre-filled in the next hotel's Reactivate modal, flagging the
         // carryover bug as a defect. Goes green once the product resets the field correctly.
-        test('TC_NO_0553: Verify reactivation reason does not carry over to the next hotel\'s reactivate modal', async () => {
+        test('TC_NO_0553: Verify reactivation reason does not carry over to the next hotel\'s reactivate modal', async ({ manageHotelsPage }) => {
             let pickedReason = '';
 
-            await test.step('Deactivate both test hotels so their Reactivate modal can be exercised', async () => {
+            await step('Deactivate both test hotels so their Reactivate modal can be exercised', async () => {
                 for (const code of [HOTEL_CODE_A, HOTEL_CODE_B]) {
                     await manageHotelsPage.searchHotelByCode(code);
                     const row = manageHotelsPage.getFirstRow();
@@ -429,14 +398,14 @@ test.describe('Manage Hotels - Functional Tests', () => {
                 }
             });
 
-            await test.step(`Reactivate hotel ${HOTEL_CODE_A}, selecting an arbitrary reason`, async () => {
+            await step(`Reactivate hotel ${HOTEL_CODE_A}, selecting an arbitrary reason`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_A);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowReactivateButton(row).click();
                 pickedReason = await manageHotelsPage.selectAnyReasonAndConfirm('reactivate');
             });
 
-            await test.step(`Open the reactivate modal for hotel ${HOTEL_CODE_B} and verify hotel ${HOTEL_CODE_A}'s reason is not auto-filled`, async () => {
+            await step(`Open the reactivate modal for hotel ${HOTEL_CODE_B} and verify hotel ${HOTEL_CODE_A}'s reason is not auto-filled`, async () => {
                 await manageHotelsPage.searchHotelByCode(HOTEL_CODE_B);
                 const row = manageHotelsPage.getFirstRow();
                 await manageHotelsPage.getRowReactivateButton(row).click();
@@ -454,4 +423,3 @@ test.describe('Manage Hotels - Functional Tests', () => {
 });
 
 });
-

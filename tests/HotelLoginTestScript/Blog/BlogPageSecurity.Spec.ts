@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../shared/fixtures';
+import { step } from '../../shared/step-logger';
 
 test.describe('Hotel Blog Page', () => {
 
@@ -12,10 +13,10 @@ test.describe('Hotel Blog Page', () => {
             const context = await browser.newContext();
             const newPage = await context.newPage();
 
-            await test.step('Navigate directly to /website/blog without logging in', async () => {
+            await step('Navigate directly to /website/blog without logging in', async () => {
                 await newPage.goto('/website/blog');
             });
-            await test.step('Verify the user is redirected to login and not shown the blog page', async () => {
+            await step('Verify the user is redirected to login and not shown the blog page', async () => {
                 await expect(newPage).not.toHaveURL(/\/website\/blog/);
                 await expect(newPage).toHaveURL(/\/login/);
             });

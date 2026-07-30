@@ -1,7 +1,8 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for ViewHotelPage interactions and locators.
+ * Page Object for /backoffice/view-hotel — a read-only hotel directory (card grid, Reseller/
+ * White Label filters, search). No create/edit/delete here, unlike Manage Hotels.
  */
 export class ViewHotelPage {
 
@@ -39,6 +40,7 @@ export class ViewHotelPage {
         await this.page.waitForTimeout(1000);
     }
 
+    /** Polls until the card grid settles into one of its possible end states (list/cards/no-results/summary text), whichever the current data produces. */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
         await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
@@ -62,6 +64,7 @@ export class ViewHotelPage {
     getFilterDropdown() { return this.filterDropdown; }
     getSummaryText() { return this.summaryText; }
 
+    /** Shared "find the combobox that follows a label matching this text" strategy — no stable id/name to target the filter comboboxes directly. */
     getFilterComboboxByLabel(labelPattern: RegExp) {
         return this.page
             .locator('label')

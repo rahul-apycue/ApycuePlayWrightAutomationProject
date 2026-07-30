@@ -1,7 +1,9 @@
 ﻿import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for UserManagementPage interactions and locators.
+ * Page Object for /backoffice/users — Back Office staff user list, Create/Edit form (role,
+ * hotel access, module-access checkboxes), and Deactivate/Reactivate. Distinct from the Hotel
+ * suite's per-property users — this manages admin-side accounts only.
  */
 export class UserManagementPage {
 
@@ -106,6 +108,7 @@ export class UserManagementPage {
         }
     }
 
+    /** Same polling approach as waitForListContent(), but for the Create/Edit User form having actually rendered. */
     async waitForCreateUserFormContent(timeout = 20000) {
         const start = Date.now();
         while (Date.now() - start < timeout) {
@@ -146,6 +149,7 @@ export class UserManagementPage {
         return this.page.locator('table tbody tr, [role="row"]');
     }
 
+    /** Last-cell action buttons EXCLUDING Deactivate/Reactivate (which live in the same cell) — isolates just the Edit control. */
     getEditButtons() {
         return this.page
             .locator('table tbody tr td:last-child button, table tbody tr td [role="button"]')
@@ -209,14 +213,17 @@ export class UserManagementPage {
         return this.getDialog().getByRole('heading', { name: /Reactivate User/i });
     }
 
+    /** Reason dropdown inside the Deactivate dialog — Reactivate has no equivalent (see block comment above). */
     getDeactivateReasonCombobox() {
         return this.getDialog().getByRole('combobox');
     }
 
+    /** Submits the Deactivate dialog — a no-op click (dialog stays open) if no reason is selected yet. */
     getConfirmDeactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
     }
 
+    /** Submits the Reactivate dialog directly — no reason step to complete first. */
     getConfirmReactivationButton() {
         return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
     }
@@ -225,6 +232,7 @@ export class UserManagementPage {
         return this.getDialog().getByRole('button', { name: /^Cancel$/i });
     }
 
+    /** Full Deactivate flow: open the reason dropdown, pick the given reason by label, confirm. */
     async deactivateWithReason(reason: string) {
         await this.getDeactivateReasonCombobox().click();
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
@@ -233,11 +241,13 @@ export class UserManagementPage {
         await this.page.waitForTimeout(1200);
     }
 
+    /** Full Reactivate flow — just a confirm click, no reason step (unlike Deactivate). */
     async confirmReactivation() {
         await this.getConfirmReactivationButton().click();
         await this.page.waitForTimeout(1200);
     }
 
+    /** One of the Create/Edit form's per-module access checkboxes (e.g. "Create Hotel", "Manage Reseller"), found by its adjacent label text. */
     getModuleAccessCheckbox(label: string) {
         return this.page
             .locator('div.flex.flex-row.items-start.space-x-3.space-y-0')

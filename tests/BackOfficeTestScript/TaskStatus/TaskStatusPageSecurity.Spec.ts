@@ -3,6 +3,7 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { TaskStatusPage } from '../../../pages/BackOfficePages/TaskStatus/TaskStatusPage';
+import { step } from '../../shared/step-logger';
 
 const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
@@ -31,19 +32,19 @@ test.describe('Task Status - Security Tests', () => {
     // Priority   = High
     // =========================================
     test('TC_NO_0205: Verify restricted user CAN access Task Status page', async ({ page }) => {
-        await test.step('Login as restricted user', async () => {
+        await step('Login as restricted user', async () => {
             await loginPage.goto();
             await loginPage.login(RESTRICTED_EMAIL, RESTRICTED_PASSWORD);
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
             await loginChoicePage.clickBackOfficeLogin();
         });
-        await test.step('Verify Task Status menu is visible for restricted user', async () => {
+        await step('Verify Task Status menu is visible for restricted user', async () => {
             await expect(dashboardPage.getTaskStatusMenu()).toBeVisible();
         });
-        await test.step('Click Task Status menu', async () => {
+        await step('Click Task Status menu', async () => {
             await dashboardPage.getTaskStatusMenu().click();
         });
-        await test.step('Verify restricted user can access the page', async () => {
+        await step('Verify restricted user can access the page', async () => {
             await expect(page).toHaveURL(/\/backoffice\/task-status/);
         });
     });
@@ -56,10 +57,10 @@ test.describe('Task Status - Security Tests', () => {
         const context = await browser.newContext();
         const newPage = await context.newPage();
 
-        await test.step('Navigate directly to /backoffice/task-status without login', async () => {
+        await step('Navigate directly to /backoffice/task-status without login', async () => {
             await newPage.goto('/backoffice/task-status');
         });
-        await test.step('Verify user is redirected to login page', async () => {
+        await step('Verify user is redirected to login page', async () => {
             await expect(newPage).not.toHaveURL(/\/backoffice\/task-status/);
         });
 

@@ -1,11 +1,7 @@
-﻿import { test, expect, Page, Locator } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
+import { expect, Page, Locator } from '@playwright/test';
+import { test } from '../shared/fixtures';
 import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
+import { step } from '../../shared/step-logger';
 
 async function openEditFormOrAssertAccess(page: Page, manageHotelsPage: ManageHotelsPage): Promise<boolean> {
     await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
@@ -51,34 +47,12 @@ async function getVisibleInputByLabel(page: Page, labelRegex: RegExp): Promise<L
 
 test.describe('Manage Hotels - Edit Validation Tests', () => {
 
-    let loginPage: LoginPage;
-    let loginChoicePage: LoginChoicePage;
-    let dashboardPage: DashboardPage;
-    let manageHotelsPage: ManageHotelsPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new LoginPage(page);
-        loginChoicePage = new LoginChoicePage(page);
-        dashboardPage = new DashboardPage(page);
-        manageHotelsPage = new ManageHotelsPage(page);
-
-        await test.step('Login and navigate to Manage Hotels', async () => {
-            await loginPage.goto();
-            await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-            await dashboardPage.getManageHotelsMenu().click();
-            await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
-        });
-    });
-
     // ========== TC_NO_0303 =====================
     // TC_NO_0303 = Verify Edit action opens editable hotel form with key fields
     // Priority   = High
     // =========================================
-    test('TC_NO_0303: Verify Edit action opens editable hotel form with key fields', async ({ page }) => {
-        await test.step('Open edit form from first available row', async () => {
+    test('TC_NO_0303: Verify Edit action opens editable hotel form with key fields', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) {
                 return;
@@ -97,8 +71,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0304 = Verify Edit Hotel enforces mandatory field validation before update
     // Priority   = High
     // =========================================
-    test('TC_NO_0304: Verify Edit Hotel enforces mandatory field validation before update', async ({ page }) => {
-        await test.step('Clear Hotel Name in edit form and verify validation behavior', async () => {
+    test('TC_NO_0304: Verify Edit Hotel enforces mandatory field validation before update', async ({ page, manageHotelsPage }) => {
+        await step('Clear Hotel Name in edit form and verify validation behavior', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) {
                 return;
@@ -130,8 +104,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0305 = Verify Edit Hotel Name field accepts valid updates and enforces length cap
     // Priority   = High
     // =========================================
-    test('TC_NO_0305: Verify Edit Hotel Name field accepts valid updates and enforces length cap', async ({ page }) => {
-        await test.step('Validate Hotel Name edit input behavior', async () => {
+    test('TC_NO_0305: Verify Edit Hotel Name field accepts valid updates and enforces length cap', async ({ page, manageHotelsPage }) => {
+        await step('Validate Hotel Name edit input behavior', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
@@ -157,8 +131,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0306 = Verify Edit City field validation when value is cleared
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0306: Verify Edit City field validation when value is cleared', async ({ page }) => {
-        await test.step('Clear city and verify save is blocked or validation appears', async () => {
+    test('TC_NO_0306: Verify Edit City field validation when value is cleared', async ({ page, manageHotelsPage }) => {
+        await step('Clear city and verify save is blocked or validation appears', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
@@ -184,8 +158,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0307 = Verify Edit Email field rejects invalid email format
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0307: Verify Edit Email field rejects invalid email format', async ({ page }) => {
-        await test.step('Set invalid email and verify validation behavior', async () => {
+    test('TC_NO_0307: Verify Edit Email field rejects invalid email format', async ({ page, manageHotelsPage }) => {
+        await step('Set invalid email and verify validation behavior', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
@@ -210,8 +184,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0308 = Verify Edit Phone field rejects alphabetic input
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0308: Verify Edit Phone field rejects alphabetic input', async ({ page }) => {
-        await test.step('Set invalid phone text and verify validation behavior', async () => {
+    test('TC_NO_0308: Verify Edit Phone field rejects alphabetic input', async ({ page, manageHotelsPage }) => {
+        await step('Set invalid phone text and verify validation behavior', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
@@ -236,8 +210,8 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0309 = Verify Edit Website field rejects invalid URL format
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0309: Verify Edit Website field rejects invalid URL format', async ({ page }) => {
-        await test.step('Set invalid website URL and verify validation behavior', async () => {
+    test('TC_NO_0309: Verify Edit Website field rejects invalid URL format', async ({ page, manageHotelsPage }) => {
+        await step('Set invalid website URL and verify validation behavior', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
@@ -262,14 +236,14 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0310 = Verify Edit form can be closed without applying invalid changes
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0310: Verify Edit form can be closed without applying invalid changes', async ({ page }) => {
-        await test.step('Open and close edit form safely using cancel/close control', async () => {
+    test('TC_NO_0310: Verify Edit form can be closed without applying invalid changes', async ({ page, manageHotelsPage }) => {
+        await step('Open and close edit form safely using cancel/close control', async () => {
             const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
             if (!canEdit) return;
 
             const dialog = page.locator('[role="dialog"], [data-state="open"]').first();
             const cancelButton = dialog.getByRole('button', { name: /Cancel|Close/i }).first();
-            const iconCloseButton = dialog.locator('button').filter({ hasText: /Ã—|x/i }).first();
+            const iconCloseButton = dialog.locator('button').filter({ hasText: /×|x/i }).first();
             const hasCancel = await cancelButton.isVisible().catch(() => false);
             const hasIconClose = await iconCloseButton.isVisible().catch(() => false);
 
@@ -292,4 +266,3 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
         });
     });
 });
-

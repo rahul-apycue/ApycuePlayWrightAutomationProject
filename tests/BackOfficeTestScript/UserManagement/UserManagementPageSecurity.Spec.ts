@@ -1,72 +1,47 @@
-﻿import { test, expect } from '@playwright/test';
+import { test, expect } from '../shared/fixtures';
+import { Page } from '@playwright/test';
 import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { UserManagementPage } from '../../../pages/BackOfficePages/UserManagement/UserManagementPage';
+import { CREDENTIALS } from '../shared/test-data';
+import { step } from '../../shared/step-logger';
 
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
-const DEACTIVATED_USER_EMAIL = process.env.DEACTIVATED_USER_EMAIL!;
-const DEACTIVATED_USER_PASSWORD = process.env.DEACTIVATED_USER_PASSWORD!;
+async function detectLoginValidationMessage(page: Page, timeoutMs = 12000): Promise<boolean> {
+    const started = Date.now();
+    const pattern = /(deactivated|inactive|disabled|not active|invalid credentials|access denied|unauthorized|blocked|cannot login|login failed|authentication failed|invalid email or password|unable to sign in)/i;
+
+    while (Date.now() - started < timeoutMs) {
+        const alertVisible = await page.locator('[data-sonner-toast], [role="alert"], [aria-live="polite"], [aria-live="assertive"]').first().isVisible().catch(() => false);
+        if (alertVisible) {
+            const alertText = await page.locator('[data-sonner-toast], [role="alert"], [aria-live="polite"], [aria-live="assertive"]').first().textContent().catch(() => '');
+            if (pattern.test(alertText ?? '')) {
+                return true;
+            }
+        }
+
+        const bodyText = await page.locator('body').innerText().catch(() => '');
+        if (pattern.test(bodyText)) {
+            return true;
+        }
+
+        await page.waitForTimeout(250);
+    }
+
+    return false;
+}
 
 test.describe('User Management Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let userManagementPage: UserManagementPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    userManagementPage = new UserManagementPage(page);
-});
-
 test.describe('User Management - Security Tests', () => {
-
-    async function detectLoginValidationMessage(page: import('@playwright/test').Page, timeoutMs = 12000): Promise<boolean> {
-        const started = Date.now();
-        const pattern = /(deactivated|inactive|disabled|not active|invalid credentials|access denied|unauthorized|blocked|cannot login|login failed|authentication failed|invalid email or password|unable to sign in)/i;
-
-        while (Date.now() - started < timeoutMs) {
-            const alertVisible = await page.locator('[data-sonner-toast], [role="alert"], [aria-live="polite"], [aria-live="assertive"]').first().isVisible().catch(() => false);
-            if (alertVisible) {
-                const alertText = await page.locator('[data-sonner-toast], [role="alert"], [aria-live="polite"], [aria-live="assertive"]').first().textContent().catch(() => '');
-                if (pattern.test(alertText ?? '')) {
-                    return true;
-                }
-            }
-
-            const bodyText = await page.locator('body').innerText().catch(() => '');
-            if (pattern.test(bodyText)) {
-                return true;
-            }
-
-            await page.waitForTimeout(250);
-        }
-
-        return false;
-    }
 
     // ========== TC_NO_0163 =====================
     // TC_NO_0163 = Verify restricted user cannot access User Management via direct URL
     // Priority   = High
     // =========================================
-    test('TC_NO_0163: Verify restricted user cannot access User Management via direct URL', async ({ page }) => {
-        await test.step('Login as restricted user', async () => {
-            await loginPage.goto();
-            await loginPage.login(RESTRICTED_EMAIL, RESTRICTED_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
+    test('TC_NO_0163: Verify restricted user cannot access User Management via direct URL', async ({ restrictedPage }) => {
+        await step('Try to navigate to /backoffice/users directly', async () => {
+            await restrictedPage.goto('/backoffice/users');
         });
-        await test.step('Try to navigate to /backoffice/users directly', async () => {
-            await page.goto('/backoffice/users');
-        });
-        await test.step('Verify access is denied or redirected', async () => {
-            await expect(page).not.toHaveURL(/\/backoffice\/users$/);
+        await step('Verify access is denied or redirected', async () => {
+            await expect(restrictedPage).not.toHaveURL(/\/backoffice\/users$/);
         });
     });
 
@@ -78,10 +53,10 @@ test.describe('User Management - Security Tests', () => {
         const context = await browser.newContext();
         const newPage = await context.newPage();
 
-        await test.step('Navigate directly to /backoffice/users without login', async () => {
+        await step('Navigate directly to /backoffice/users without login', async () => {
             await newPage.goto('/backoffice/users');
         });
-        await test.step('Verify user is redirected to login page', async () => {
+        await step('Verify user is redirected to login page', async () => {
             await expect(newPage).not.toHaveURL(/\/backoffice\/users/);
         });
 
@@ -93,12 +68,14 @@ test.describe('User Management - Security Tests', () => {
     // Priority   = High
     // =========================================
     test('TC_NO_0379: Verify deactivated backoffice user cannot login and sees validation message', async ({ page }) => {
-        await test.step('Attempt login with deactivated backoffice user credentials', async () => {
+        const loginPage = new LoginPage(page);
+
+        await step('Attempt login with deactivated backoffice user credentials', async () => {
             await loginPage.goto();
-            await loginPage.login(DEACTIVATED_USER_EMAIL, DEACTIVATED_USER_PASSWORD);
+            await loginPage.login(CREDENTIALS.deactivatedUser.email, CREDENTIALS.deactivatedUser.password);
         });
 
-        await test.step('Verify user stays on login page and sees validation message', async () => {
+        await step('Verify user stays on login page and sees validation message', async () => {
             // Deactivated account should not reach login-choice.
             await expect(page).not.toHaveURL(/\/backoffice\/login-choice/);
             await expect(page).toHaveURL(/\/backoffice\/login/);
@@ -110,4 +87,3 @@ test.describe('User Management - Security Tests', () => {
 });
 
 });
-

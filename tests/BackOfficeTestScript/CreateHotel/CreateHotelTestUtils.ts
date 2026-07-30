@@ -1,4 +1,11 @@
-﻿import { expect, Page } from '@playwright/test';
+﻿/**
+ * Shared setup/data for the CreateHotel spec files only — kept as its own
+ * buildCreateHotelContext() factory (see below) rather than folded into shared/fixtures.ts,
+ * since Create Hotel's 3-step flow (tenant -> Google search -> onboarding form) needs 3
+ * different page-object sections bundled together, unlike the rest of the suite's simpler
+ * one-fixture-per-page pattern.
+ */
+import { expect, Page } from '@playwright/test';
 import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
@@ -12,6 +19,8 @@ import {
 export const TEST_EMAIL = process.env.LOGIN_EMAIL!;
 export const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
 
+// A real, pre-existing tenant record used by tests that just need "any existing tenant" rather
+// than creating a fresh one — keeps those tests fast and avoids polluting tenant data further.
 export const EXISTING_TENANT = 'Testing For Automation';
 
 type CreateHotelData = {
@@ -92,6 +101,7 @@ export function buildCreateHotelContext(page: Page): CreateHotelContext {
     };
 }
 
+/** Builds a unique, timestamped tenant name so repeated "create a new tenant" test runs never collide. */
 function getNewTenantName(): string {
     const now = new Date();
     const dd = now.getDate().toString().padStart(2, '0');
@@ -108,6 +118,7 @@ function getNewTenantName(): string {
     return `New Tenant ${dd}-${mmm}-${yyyy} ${dayName} ${hh}:${mm} ${ampm}`;
 }
 
+/** Shared first steps for every Create Hotel test: log in as admin and land on the Create Hotel page. */
 async function loginToCreateHotel(page: Page, ctx: CreateHotelContext) {
     await ctx.loginPage.goto();
     await ctx.loginPage.login(TEST_EMAIL, TEST_PASSWORD);
@@ -169,6 +180,12 @@ export async function navigateToFormViaNewTenant(page: Page, ctx: CreateHotelCon
     await page.waitForTimeout(2000);
 }
 
+/**
+ * Fills only the onboarding form fields required to submit successfully, skipping optional
+ * ones — used by tests that just need a valid submission, not full field coverage (see
+ * fillAllFields() below for that). Every field is guarded by an isVisible() check since which
+ * fields render varies between form build variants.
+ */
 export async function fillMandatoryFields(page: Page, ctx: CreateHotelContext) {
     const h = ctx.hotelOnboarding;
 
