@@ -40,7 +40,7 @@ test.describe('Login Choice - Security Tests', () => {
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
         });
         await step('Verify heading is still visible', async () => {
-            await expect(loginChoicePage.getPageHeading()).toBeVisible();
+            await expect(loginChoicePage.pageHeading).toBeVisible();
         });
     });
 
@@ -104,13 +104,13 @@ test.describe('Login Choice - Security Tests', () => {
     // =========================================
     test('TC_NO_0036: Verify that multiple rapid clicks on Logout button do not cause errors', async ({ page, adminAtLoginChoicePage, loginChoicePage, loginPage }) => {
         await step('Click Logout button rapidly', async () => {
-            await loginChoicePage.getLogoutButton().click();
+            await loginChoicePage.logoutButton.click();
         });
         await step('Verify user is redirected to login page without errors', async () => {
             await expect(page).toHaveURL(/\/backoffice\/login/);
         });
         await step('Verify login page loads correctly', async () => {
-            await expect(loginPage.getEmailInput()).toBeVisible();
+            await expect(loginPage.emailInput).toBeVisible();
         });
     });
 

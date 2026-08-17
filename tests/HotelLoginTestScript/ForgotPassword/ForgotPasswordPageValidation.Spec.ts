@@ -27,7 +27,7 @@ test.describe('Hotel Forgot Password Page', () => {
                 await forgotPasswordPage.clickVerify();
             });
             await step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
-                await expect(forgotPasswordPage.getUsernameRequiredError()).toBeVisible();
+                await expect(forgotPasswordPage.usernameRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/forgot-password/);
             });
         });
@@ -42,7 +42,7 @@ test.describe('Hotel Forgot Password Page', () => {
                 await forgotPasswordPage.clickVerify();
             });
             await step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
-                await expect(forgotPasswordPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(forgotPasswordPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/forgot-password/);
             });
         });
@@ -56,8 +56,8 @@ test.describe('Hotel Forgot Password Page', () => {
                 await forgotPasswordPage.clickVerify();
             });
             await step('Verify both inline errors are shown', async () => {
-                await expect(forgotPasswordPage.getUsernameRequiredError()).toBeVisible();
-                await expect(forgotPasswordPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(forgotPasswordPage.usernameRequiredError).toBeVisible();
+                await expect(forgotPasswordPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/forgot-password/);
             });
         });
@@ -72,7 +72,7 @@ test.describe('Hotel Forgot Password Page', () => {
                 await forgotPasswordPage.fillUsername(specialUsername);
             });
             await step('Verify the exact value is retained in the field', async () => {
-                await expect(forgotPasswordPage.getUsernameInput()).toHaveValue(specialUsername);
+                await expect(forgotPasswordPage.usernameInput).toHaveValue(specialUsername);
             });
         });
 
@@ -84,12 +84,12 @@ test.describe('Hotel Forgot Password Page', () => {
             const longUsername = 'a'.repeat(250);
             await step('Fill a very long username and verify the field accepts input safely', async () => {
                 await forgotPasswordPage.fillUsername(longUsername);
-                const stored = await forgotPasswordPage.getUsernameInput().inputValue();
+                const stored = await forgotPasswordPage.usernameInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
             });
             await step('Verify critical controls remain visible', async () => {
-                await expect(forgotPasswordPage.getPropertyCodeInput()).toBeVisible();
-                await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
+                await expect(forgotPasswordPage.propertyCodeInput).toBeVisible();
+                await expect(forgotPasswordPage.verifyButton).toBeVisible();
             });
         });
 
@@ -102,7 +102,7 @@ test.describe('Hotel Forgot Password Page', () => {
                 await forgotPasswordPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
             });
             await step('Verify the value is stored correctly', async () => {
-                await expect(forgotPasswordPage.getPropertyCodeInput()).toHaveValue(ADMIN_PROPERTY_CODE);
+                await expect(forgotPasswordPage.propertyCodeInput).toHaveValue(ADMIN_PROPERTY_CODE);
             });
         });
 
@@ -117,7 +117,7 @@ test.describe('Hotel Forgot Password Page', () => {
             await step('Verify verification fails safely and critical controls remain visible', async () => {
                 const shown = await waitForToastMessage(page, /Verification failed|Invalid username or hotel code/i);
                 expect(shown).toBeTruthy();
-                await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
+                await expect(forgotPasswordPage.verifyButton).toBeVisible();
                 await expect(page).toHaveURL(/\/forgot-password/);
             });
         });
@@ -147,7 +147,7 @@ test.describe('Hotel Forgot Password Page', () => {
                 const shown = await waitForToastMessage(page, /Verification failed|Invalid username or hotel code|shorter than or equal/i);
                 expect(shown).toBeTruthy();
                 await expect(page).toHaveURL(/\/forgot-password/);
-                await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
+                await expect(forgotPasswordPage.verifyButton).toBeVisible();
             });
         });
 
@@ -174,15 +174,15 @@ test.describe('Hotel Forgot Password Page', () => {
                     const otp = await fetchLatestOtp(sinceDate, 60000);
                     expect(otp).not.toBeNull();
                     await forgotPasswordPage.submitOtp(otp!);
-                    await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+                    await expect(forgotPasswordPage.newPasswordInput).toBeVisible({ timeout: 20000 });
                 });
             });
 
             const cases: Array<{ label: string; password: string; unmet: () => import('@playwright/test').Locator }> = [
-                { label: 'shorter than 8 characters', password: 'Ab1defg', unmet: () => forgotPasswordPage.getLengthRequirement() },
-                { label: 'missing a number', password: 'Abcdefgh', unmet: () => forgotPasswordPage.getNumberRequirement() },
-                { label: 'missing an uppercase letter', password: 'abcdefg1', unmet: () => forgotPasswordPage.getUppercaseRequirement() },
-                { label: 'missing a lowercase letter', password: 'ABCDEFG1', unmet: () => forgotPasswordPage.getLowercaseRequirement() },
+                { label: 'shorter than 8 characters', password: 'Ab1defg', unmet: () => forgotPasswordPage.lengthRequirement },
+                { label: 'missing a number', password: 'Abcdefgh', unmet: () => forgotPasswordPage.numberRequirement },
+                { label: 'missing an uppercase letter', password: 'abcdefg1', unmet: () => forgotPasswordPage.uppercaseRequirement },
+                { label: 'missing a lowercase letter', password: 'ABCDEFG1', unmet: () => forgotPasswordPage.lowercaseRequirement },
             ];
 
             for (const c of cases) {
@@ -192,10 +192,9 @@ test.describe('Hotel Forgot Password Page', () => {
                     expect(await forgotPasswordPage.isRequirementMet(c.unmet())).toBe(false);
 
                     await forgotPasswordPage.clickUpdatePassword();
-                    await page.waitForTimeout(1200);
                     // Still on the Set New Password screen — the change was not applied.
-                    await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
-                    await expect(forgotPasswordPage.getPasswordResetSuccessHeading()).not.toBeVisible();
+                    await expect(forgotPasswordPage.newPasswordInput).toBeVisible();
+                    await expect(forgotPasswordPage.passwordResetSuccessHeading).not.toBeVisible();
                 });
             }
         });

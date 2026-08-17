@@ -1,5 +1,6 @@
 import { test, expect } from '../shared/fixtures';
 import { fillPartnerForm } from '../shared/partner-form-test-utils';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 function validResellerData(stamp: string) {
     return {
@@ -25,16 +26,11 @@ test.describe('Manage Reseller - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0387: Verify whitespace-only search does not break Manage Reseller page', async ({ page, manageResellerPage }) => {
-        const hasSearch = await manageResellerPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageResellerPage.searchInput).toBeVisible();
 
-        await manageResellerPage.getSearchInput().fill('     ');
-        await page.waitForTimeout(900);
+        await manageResellerPage.searchInput.fill('     ');
         await expect(page).toHaveURL(/\/backoffice\/manage-resellers/);
-        await expect(manageResellerPage.getPageHeading()).toBeVisible();
+        await expectStillVisibleAfterSettle(manageResellerPage.pageHeading);
     });
 
     // ========== TC_NO_0388 =====================
@@ -42,15 +38,11 @@ test.describe('Manage Reseller - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0388: Verify special-character search input is handled safely', async ({ page, manageResellerPage }) => {
-        const hasSearch = await manageResellerPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageResellerPage.searchInput).toBeVisible();
 
         await manageResellerPage.searchReseller('<script>alert(1)</script>');
         await expect(page).toHaveURL(/\/backoffice\/manage-resellers/);
-        await expect(manageResellerPage.getPageHeading()).toBeVisible();
+        await expect(manageResellerPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0389 =====================
@@ -58,21 +50,17 @@ test.describe('Manage Reseller - Validation Tests', () => {
     // Priority   = High
     // =========================================
     test('TC_NO_0389: Verify Create Reseller form blocks submit when required fields are empty', async ({ page, manageResellerPage }) => {
-        const hasCreate = await manageResellerPage.getAddResellerButton().isVisible().catch(() => false);
-        if (!hasCreate) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageResellerPage.addResellerButton).toBeVisible();
 
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await expect(manageResellerPage.createFormHeading).toBeVisible();
 
-        await manageResellerPage.getCreateResellerButton().click();
+        await manageResellerPage.createResellerButton.click();
 
         const invalidCount = await page.locator('[aria-invalid="true"]').count().catch(() => 0);
         const hasRequiredError = await page.getByText(/required|invalid|please enter/i).first().isVisible().catch(() => false);
-        const stillOnCreateForm = await manageResellerPage.getCreateFormHeading().isVisible().catch(() => false);
+        const stillOnCreateForm = await manageResellerPage.createFormHeading.isVisible().catch(() => false);
         expect(invalidCount > 0 || hasRequiredError || stillOnCreateForm).toBeTruthy();
     });
 
@@ -83,13 +71,12 @@ test.describe('Manage Reseller - Validation Tests', () => {
     test('TC_NO_0601: Verify Create Reseller form blocks submit on an invalid email format', async ({ page, manageResellerPage }) => {
         const stamp = Date.now().toString().slice(-6);
         const data = { ...validResellerData(stamp), email: 'not-an-email' };
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1500);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.createFormHeading);
     });
 
     // ========== TC_NO_0602 =====================
@@ -99,13 +86,12 @@ test.describe('Manage Reseller - Validation Tests', () => {
     test('TC_NO_0602: Verify Create Reseller form blocks submit on an invalid website URL', async ({ page, manageResellerPage }) => {
         const stamp = Date.now().toString().slice(-6);
         const data = { ...validResellerData(stamp), website: 'not-a-url' };
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1500);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.createFormHeading);
     });
 
     // ========== TC_NO_0603 =====================
@@ -115,13 +101,12 @@ test.describe('Manage Reseller - Validation Tests', () => {
     test('TC_NO_0603: Verify Create Reseller form blocks submit on an alphabetic phone number', async ({ page, manageResellerPage }) => {
         const stamp = Date.now().toString().slice(-6);
         const data = { ...validResellerData(stamp), phone: 'abcdefgh' };
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1500);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.createFormHeading);
     });
 
     // ========== TC_NO_0604 =====================
@@ -131,13 +116,12 @@ test.describe('Manage Reseller - Validation Tests', () => {
     test('TC_NO_0604: Verify Create Reseller form blocks submit on a negative commission percentage', async ({ page, manageResellerPage }) => {
         const stamp = Date.now().toString().slice(-6);
         const data = { ...validResellerData(stamp), commission: '-5' };
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1500);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.createFormHeading);
     });
 
     // ========== TC_NO_0605 =====================
@@ -147,13 +131,12 @@ test.describe('Manage Reseller - Validation Tests', () => {
     test('TC_NO_0605: Verify Create Reseller form blocks submit on a commission percentage over 100', async ({ page, manageResellerPage }) => {
         const stamp = Date.now().toString().slice(-6);
         const data = { ...validResellerData(stamp), commission: '150' };
-        await manageResellerPage.getAddResellerButton().click();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1500);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.createFormHeading);
     });
 
     // ========== TC_NO_0606 =====================
@@ -171,23 +154,21 @@ test.describe('Manage Reseller - Validation Tests', () => {
 
         await editButton.click();
         await manageResellerPage.waitForFormContent(20000);
-        await expect(manageResellerPage.getEditFormHeading()).toBeVisible();
-        const originalEmail = await manageResellerPage.getEmailInput().inputValue();
+        await expect(manageResellerPage.editFormHeading).toBeVisible();
+        const originalEmail = await manageResellerPage.emailInput.inputValue();
 
-        await manageResellerPage.getEmailInput().fill('not-an-email');
-        await manageResellerPage.getSaveChangesButton().click();
-        await page.waitForTimeout(1500);
+        await manageResellerPage.emailInput.fill('not-an-email');
+        await manageResellerPage.saveChangesButton.click();
+        await expectStillVisibleAfterSettle(manageResellerPage.editFormHeading);
+        await expect(manageResellerPage.emailInput).toHaveValue('not-an-email');
 
-        await expect(manageResellerPage.getEditFormHeading()).toBeVisible();
-        await expect(manageResellerPage.getEmailInput()).toHaveValue('not-an-email');
-
-        await manageResellerPage.getFormCancelButton().click();
+        await manageResellerPage.formCancelButton.click();
         await manageResellerPage.searchReseller(RESELLER_NAME);
         // The record itself must remain untouched — the invalid edit was never saved.
         await manageResellerPage.getRowByText(RESELLER_NAME).getByRole('button', { name: /Edit/i }).click();
         await manageResellerPage.waitForFormContent(20000);
-        await expect(manageResellerPage.getEmailInput()).toHaveValue(originalEmail);
-        await manageResellerPage.getFormCancelButton().click();
+        await expect(manageResellerPage.emailInput).toHaveValue(originalEmail);
+        await manageResellerPage.formCancelButton.click();
     });
 });
 

@@ -11,7 +11,7 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0017: Verify that the "Select Login Type" heading is displayed on the page', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify heading is visible', async () => {
-            await expect(loginChoicePage.getPageHeading()).toBeVisible();
+            await expect(loginChoicePage.pageHeading).toBeVisible();
         });
     });
 
@@ -21,7 +21,7 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0018: Verify that the "Choose where you want to login" subtext is displayed', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify subtext is visible', async () => {
-            await expect(loginChoicePage.getPageSubtext()).toBeVisible();
+            await expect(loginChoicePage.pageSubtext).toBeVisible();
         });
     });
 
@@ -31,7 +31,7 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0019: Verify that the "Hotel Login" button is displayed on the page', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify Hotel Login button is visible', async () => {
-            await expect(loginChoicePage.getHotelLoginButton()).toBeVisible();
+            await expect(loginChoicePage.hotelLoginButton).toBeVisible();
         });
     });
 
@@ -41,7 +41,7 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0020: Verify that the "Back Office Login" button is displayed on the page', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify Back Office Login button is visible', async () => {
-            await expect(loginChoicePage.getBackOfficeButton()).toBeVisible();
+            await expect(loginChoicePage.backOfficeButton).toBeVisible();
         });
     });
 
@@ -51,7 +51,7 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0021: Verify that the "Logout" button is displayed on the page', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify Logout button is visible', async () => {
-            await expect(loginChoicePage.getLogoutButton()).toBeVisible();
+            await expect(loginChoicePage.logoutButton).toBeVisible();
         });
     });
 
@@ -81,13 +81,13 @@ test.describe('Login Choice - UI Tests', () => {
     // =========================================
     test('TC_NO_0024: Verify that all three buttons are enabled and clickable', async ({ adminAtLoginChoicePage, loginChoicePage }) => {
         await step('Verify Hotel Login button is enabled', async () => {
-            await expect(loginChoicePage.getHotelLoginButton()).toBeEnabled();
+            await expect(loginChoicePage.hotelLoginButton).toBeEnabled();
         });
         await step('Verify Back Office Login button is enabled', async () => {
-            await expect(loginChoicePage.getBackOfficeButton()).toBeEnabled();
+            await expect(loginChoicePage.backOfficeButton).toBeEnabled();
         });
         await step('Verify Logout button is enabled', async () => {
-            await expect(loginChoicePage.getLogoutButton()).toBeEnabled();
+            await expect(loginChoicePage.logoutButton).toBeEnabled();
         });
     });
 });

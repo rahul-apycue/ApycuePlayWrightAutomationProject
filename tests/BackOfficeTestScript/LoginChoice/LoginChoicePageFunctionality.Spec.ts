@@ -77,13 +77,13 @@ test.describe('Login Choice - Functional Tests', () => {
             await expect(page).toHaveURL(/\/backoffice\/login/);
         });
         await step('Verify email input is visible (login form is shown)', async () => {
-            await expect(loginPage.getEmailInput()).toBeVisible();
+            await expect(loginPage.emailInput).toBeVisible();
         });
         await step('Verify password input is visible', async () => {
-            await expect(loginPage.getPasswordInput()).toBeVisible();
+            await expect(loginPage.passwordInput).toBeVisible();
         });
         await step('Verify Sign In button is visible', async () => {
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -137,7 +137,7 @@ test.describe('Login Choice - Functional Tests', () => {
             await expect(page).toHaveURL(/\/backoffice\/login/);
         });
         await step('Verify login form is displayed (session ended)', async () => {
-            await expect(loginPage.getEmailInput()).toBeVisible();
+            await expect(loginPage.emailInput).toBeVisible();
         });
     });
 

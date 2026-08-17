@@ -15,7 +15,7 @@ test.describe('Hotel Website Builder Page', () => {
             expect(names.length).toBeGreaterThan(0);
 
             await step('Verify a Template badge, Status/Created/Modified labels are shown per card', async () => {
-                const firstCard = builder.getCards().first();
+                const firstCard = builder.cards.first();
                 await expect(firstCard.getByText(/^Template \d+$/)).toBeVisible();
                 await expect(firstCard.getByText('Status:', { exact: true })).toBeVisible();
                 await expect(firstCard.getByText('Created:', { exact: true })).toBeVisible();

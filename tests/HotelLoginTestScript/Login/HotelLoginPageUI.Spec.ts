@@ -17,29 +17,29 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0440: Verify that all login page elements are displayed correctly', async ({ loginPage, page }) => {
         await step('Verify Apycue logo is visible', async () => {
-            await expect(loginPage.getLogo()).toBeVisible();
+            await expect(loginPage.logo).toBeVisible();
         });
         await step('Verify "Let\'s Get You Sign In" heading is visible', async () => {
-            await expect(loginPage.getPageHeading()).toBeVisible();
+            await expect(loginPage.pageHeading).toBeVisible();
         });
         await step('Verify subtext is visible', async () => {
-            await expect(loginPage.getPageSubtext()).toBeVisible();
+            await expect(loginPage.pageSubtext).toBeVisible();
         });
         await step('Verify username input field is visible', async () => {
-            await expect(loginPage.getUsernameInput()).toBeVisible();
+            await expect(loginPage.usernameInput).toBeVisible();
         });
         await step('Verify password input field is visible', async () => {
-            await expect(loginPage.getPasswordInput()).toBeVisible();
+            await expect(loginPage.passwordInput).toBeVisible();
         });
         await step('Verify property code input field is visible', async () => {
-            await expect(loginPage.getPropertyCodeInput()).toBeVisible();
+            await expect(loginPage.propertyCodeInput).toBeVisible();
         });
         await step('Verify Sign In button is visible and enabled', async () => {
-            await expect(loginPage.getSignInButton()).toBeVisible();
-            await expect(loginPage.getSignInButton()).toBeEnabled();
+            await expect(loginPage.signInButton).toBeVisible();
+            await expect(loginPage.signInButton).toBeEnabled();
         });
         await step('Verify Forgot Password link is visible', async () => {
-            await expect(loginPage.getForgotPasswordLink()).toBeVisible();
+            await expect(loginPage.forgotPasswordLink).toBeVisible();
         });
         await step('Verify browser tab title contains "apycue"', async () => {
             await expect(page).toHaveTitle(/apycue/i);
@@ -52,16 +52,16 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0441: Verify that username, password, and property code fields have correct placeholder text and input types', async ({ loginPage }) => {
         await step('Verify username placeholder is "Enter your username"', async () => {
-            await expect(loginPage.getUsernameInput()).toHaveAttribute('placeholder', 'Enter your username');
+            await expect(loginPage.usernameInput).toHaveAttribute('placeholder', 'Enter your username');
         });
         await step('Verify password placeholder is "Enter your password"', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('placeholder', 'Enter your password');
+            await expect(loginPage.passwordInput).toHaveAttribute('placeholder', 'Enter your password');
         });
         await step('Verify property code placeholder is "Enter your property code"', async () => {
-            await expect(loginPage.getPropertyCodeInput()).toHaveAttribute('placeholder', 'Enter your property code');
+            await expect(loginPage.propertyCodeInput).toHaveAttribute('placeholder', 'Enter your property code');
         });
         await step('Verify password input type is "password"', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -71,16 +71,16 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0442: Verify field labels are displayed correctly on the login form', async ({ loginPage }) => {
         await step('Verify Username label is visible with correct text', async () => {
-            await expect(loginPage.getUsernameLabel()).toBeVisible();
-            await expect(loginPage.getUsernameLabel()).toHaveText('Username');
+            await expect(loginPage.usernameLabel).toBeVisible();
+            await expect(loginPage.usernameLabel).toHaveText('Username');
         });
         await step('Verify Password label is visible with correct text', async () => {
-            await expect(loginPage.getPasswordLabel()).toBeVisible();
-            await expect(loginPage.getPasswordLabel()).toHaveText('Password');
+            await expect(loginPage.passwordLabel).toBeVisible();
+            await expect(loginPage.passwordLabel).toHaveText('Password');
         });
         await step('Verify Property Code label is visible with correct text', async () => {
-            await expect(loginPage.getPropertyCodeLabel()).toBeVisible();
-            await expect(loginPage.getPropertyCodeLabel()).toHaveText('Property Code');
+            await expect(loginPage.propertyCodeLabel).toBeVisible();
+            await expect(loginPage.propertyCodeLabel).toHaveText('Property Code');
         });
     });
 
@@ -90,8 +90,8 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0443: Verify Forgot Password link is visible with correct href', async ({ loginPage }) => {
         await step('Verify link text and href point to /forgot-password', async () => {
-            await expect(loginPage.getForgotPasswordLink()).toBeVisible();
-            await expect(loginPage.getForgotPasswordLink()).toHaveAttribute('href', '/forgot-password');
+            await expect(loginPage.forgotPasswordLink).toBeVisible();
+            await expect(loginPage.forgotPasswordLink).toHaveAttribute('href', '/forgot-password');
         });
     });
 
@@ -101,7 +101,7 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0444: Verify Terms of Service and Privacy Policy disclaimer text is visible', async ({ loginPage }) => {
         await step('Verify disclaimer text is visible below the Sign In button', async () => {
-            await expect(loginPage.getTermsText()).toBeVisible();
+            await expect(loginPage.termsText).toBeVisible();
         });
     });
 
@@ -120,13 +120,12 @@ test.describe('UI Tests', () => {
         await step('Verify login card is horizontally centered on viewport', async () => {
             const box = await loginCard.boundingBox();
             const viewport = page.viewportSize();
-            expect(box).not.toBeNull();
-            expect(viewport).not.toBeNull();
-            if (box && viewport) {
-                const cardCenter = box.x + box.width / 2;
-                const viewportCenter = viewport.width / 2;
-                expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(100);
+            if (!box || !viewport) {
+                throw new Error('Could not measure the login card or viewport — boundingBox()/viewportSize() returned null.');
             }
+            const cardCenter = box.x + box.width / 2;
+            const viewportCenter = viewport.width / 2;
+            expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(100);
         });
     });
 
@@ -162,20 +161,20 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0506: Verify a logical tab order for keyboard-only users', async ({ loginPage, page }) => {
         await step('Focus Username, then Tab through the form', async () => {
-            await loginPage.getUsernameInput().click();
-            await expect(loginPage.getUsernameInput()).toBeFocused();
+            await loginPage.usernameInput.click();
+            await expect(loginPage.usernameInput).toBeFocused();
 
             await page.keyboard.press('Tab');
-            await expect(loginPage.getPasswordInput()).toBeFocused();
+            await expect(loginPage.passwordInput).toBeFocused();
 
             await page.keyboard.press('Tab');
-            await expect(loginPage.getForgotPasswordLink()).toBeFocused();
+            await expect(loginPage.forgotPasswordLink).toBeFocused();
 
             await page.keyboard.press('Tab');
-            await expect(loginPage.getPropertyCodeInput()).toBeFocused();
+            await expect(loginPage.propertyCodeInput).toBeFocused();
 
             await page.keyboard.press('Tab');
-            await expect(loginPage.getSignInButton()).toBeFocused();
+            await expect(loginPage.signInButton).toBeFocused();
         });
     });
 
@@ -188,10 +187,10 @@ test.describe('UI Tests', () => {
             await page.setViewportSize({ width: 375, height: 667 });
         });
         await step('Verify all core elements remain visible and usable without horizontal scroll', async () => {
-            await expect(loginPage.getUsernameInput()).toBeVisible();
-            await expect(loginPage.getPasswordInput()).toBeVisible();
-            await expect(loginPage.getPropertyCodeInput()).toBeVisible();
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.usernameInput).toBeVisible();
+            await expect(loginPage.passwordInput).toBeVisible();
+            await expect(loginPage.propertyCodeInput).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
 
             const bodyScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
             const viewportWidth = page.viewportSize()?.width ?? 375;
@@ -217,7 +216,7 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0529: Verify the login button is a native <button> element with type "submit"', async ({ loginPage }) => {
         await step('Verify tag name and type attribute', async () => {
-            const info = await loginPage.getSignInButton().evaluate((el) => ({ tag: el.tagName, type: (el as HTMLButtonElement).type }));
+            const info = await loginPage.signInButton.evaluate((el) => ({ tag: el.tagName, type: (el as HTMLButtonElement).type }));
             expect(info.tag).toBe('BUTTON');
             expect(info.type).toBe('submit');
         });
@@ -302,19 +301,18 @@ test.describe('UI Tests', () => {
             await page.setViewportSize({ width: 3840, height: 2160 });
         });
         await step('Verify core elements remain visible and the card stays reasonably centered', async () => {
-            await expect(loginPage.getUsernameInput()).toBeVisible();
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.usernameInput).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
 
             const card = page.locator('.bg-card').first();
             const box = await card.boundingBox();
             const viewport = page.viewportSize();
-            expect(box).not.toBeNull();
-            expect(viewport).not.toBeNull();
-            if (box && viewport) {
-                const cardCenter = box.x + box.width / 2;
-                const viewportCenter = viewport.width / 2;
-                expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(200);
+            if (!box || !viewport) {
+                throw new Error('Could not measure the login card or viewport — boundingBox()/viewportSize() returned null.');
             }
+            const cardCenter = box.x + box.width / 2;
+            const viewportCenter = viewport.width / 2;
+            expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(200);
         });
     });
 
@@ -338,8 +336,8 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0536: Verify fields declare autocomplete attributes for browser/password-manager compatibility', async ({ loginPage }) => {
         await step('Verify username and password fields have appropriate autocomplete hints', async () => {
-            await expect(loginPage.getUsernameInput()).toHaveAttribute('autocomplete', 'username');
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('autocomplete', 'current-password');
+            await expect(loginPage.usernameInput).toHaveAttribute('autocomplete', 'username');
+            await expect(loginPage.passwordInput).toHaveAttribute('autocomplete', 'current-password');
         });
     });
 
@@ -353,9 +351,9 @@ test.describe('UI Tests', () => {
     // behavior; a numeric keypad for Property Code would be a reasonable UX improvement.
     test('TC_NO_0537: Verify the mobile keyboard hint (input type/inputmode) used for each field', async ({ loginPage }) => {
         await step('Verify current type/inputmode attributes on all three fields', async () => {
-            await expect(loginPage.getUsernameInput()).not.toHaveAttribute('inputmode', /.+/);
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
-            await expect(loginPage.getPropertyCodeInput()).not.toHaveAttribute('inputmode', /.+/);
+            await expect(loginPage.usernameInput).not.toHaveAttribute('inputmode', /.+/);
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
+            await expect(loginPage.propertyCodeInput).not.toHaveAttribute('inputmode', /.+/);
         });
     });
 

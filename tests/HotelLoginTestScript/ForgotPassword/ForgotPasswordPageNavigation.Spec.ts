@@ -22,7 +22,7 @@ test.describe('Hotel Forgot Password Page', () => {
         test('TC_NO_0466: Verify direct navigation to /forgot-password loads the page without authentication', async ({ forgotPasswordPage, page }) => {
             await step('Verify URL and heading load correctly for an unauthenticated visitor', async () => {
                 await expect(page).toHaveURL(/\/forgot-password/);
-                await expect(forgotPasswordPage.getPageHeading()).toBeVisible();
+                await expect(forgotPasswordPage.pageHeading).toBeVisible();
             });
         });
 
@@ -52,7 +52,7 @@ test.describe('Hotel Forgot Password Page', () => {
             });
             await step('Verify URL and heading match the Forgot Password page', async () => {
                 await expect(page).toHaveURL(/\/forgot-password/);
-                await expect(forgotPasswordPage.getPageHeading()).toBeVisible();
+                await expect(forgotPasswordPage.pageHeading).toBeVisible();
             });
         });
 
@@ -63,12 +63,12 @@ test.describe('Hotel Forgot Password Page', () => {
         test('TC_NO_0469: Verify reloading the forgot-password page resets the two-step flow back to step 1', async ({ forgotPasswordPage, page }) => {
             await step('Complete step 1 to reach the email confirmation step', async () => {
                 await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
-                await expect(forgotPasswordPage.getEmailConfirmInput()).toBeVisible();
+                await expect(forgotPasswordPage.emailConfirmInput).toBeVisible();
             });
             await step('Reload the page and verify step 1 fields are shown again', async () => {
                 await page.reload();
-                await expect(forgotPasswordPage.getUsernameInput()).toBeVisible();
-                await expect(forgotPasswordPage.getPropertyCodeInput()).toBeVisible();
+                await expect(forgotPasswordPage.usernameInput).toBeVisible();
+                await expect(forgotPasswordPage.propertyCodeInput).toBeVisible();
             });
         });
 

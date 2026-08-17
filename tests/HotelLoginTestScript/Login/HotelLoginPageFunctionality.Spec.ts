@@ -114,19 +114,19 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPassword('MySecret123');
         });
         await step('Verify password is hidden by default', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
         await step('Click the eye icon to show password', async () => {
             await loginPage.togglePasswordVisibility();
         });
         await step('Verify password is now visible as plain text', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'text');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'text');
         });
         await step('Click the eye icon again to hide password', async () => {
             await loginPage.togglePasswordVisibility();
         });
         await step('Verify password is hidden again', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -137,15 +137,15 @@ test.describe('Functional Tests', () => {
     test('TC_NO_0426: Verify that the user is able to type text into username, password, and property code fields', async ({ loginPage }) => {
         await step('Type into username field', async () => {
             await loginPage.fillUsername('testuser');
-            await expect(loginPage.getUsernameInput()).toHaveValue('testuser');
+            await expect(loginPage.usernameInput).toHaveValue('testuser');
         });
         await step('Type into password field', async () => {
             await loginPage.fillPassword('TestPassword123');
-            await expect(loginPage.getPasswordInput()).toHaveValue('TestPassword123');
+            await expect(loginPage.passwordInput).toHaveValue('TestPassword123');
         });
         await step('Type into property code field', async () => {
             await loginPage.fillPropertyCode('142');
-            await expect(loginPage.getPropertyCodeInput()).toHaveValue('142');
+            await expect(loginPage.propertyCodeInput).toHaveValue('142');
         });
     });
 
@@ -160,7 +160,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
         });
         await step('Press Enter on property code field', async () => {
-            await loginPage.getPropertyCodeInput().press('Enter');
+            await loginPage.propertyCodeInput.press('Enter');
         });
         await step('Verify user is redirected to dashboard', async () => {
             await expect(page).toHaveURL(/\/dashboard/);
@@ -228,7 +228,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
         });
         await step('Press Enter on the username field', async () => {
-            await loginPage.getUsernameInput().press('Enter');
+            await loginPage.usernameInput.press('Enter');
         });
         await step('Verify user is redirected to dashboard', async () => {
             await expect(page).toHaveURL(/\/dashboard/);
@@ -246,7 +246,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
         });
         await step('Press Enter on the password field', async () => {
-            await loginPage.getPasswordInput().press('Enter');
+            await loginPage.passwordInput.press('Enter');
         });
         await step('Verify user is redirected to dashboard', async () => {
             await expect(page).toHaveURL(/\/dashboard/);
@@ -262,21 +262,21 @@ test.describe('Functional Tests', () => {
 
         await step('Paste into the Username field', async () => {
             await page.evaluate(() => navigator.clipboard.writeText('pasted-username'));
-            await loginPage.getUsernameInput().click();
+            await loginPage.usernameInput.click();
             await page.keyboard.press('Control+V');
-            await expect(loginPage.getUsernameInput()).toHaveValue('pasted-username');
+            await expect(loginPage.usernameInput).toHaveValue('pasted-username');
         });
         await step('Paste into the Password field', async () => {
             await page.evaluate(() => navigator.clipboard.writeText('pasted-password-123'));
-            await loginPage.getPasswordInput().click();
+            await loginPage.passwordInput.click();
             await page.keyboard.press('Control+V');
-            await expect(loginPage.getPasswordInput()).toHaveValue('pasted-password-123');
+            await expect(loginPage.passwordInput).toHaveValue('pasted-password-123');
         });
         await step('Paste into the Property Code field', async () => {
             await page.evaluate(() => navigator.clipboard.writeText('142'));
-            await loginPage.getPropertyCodeInput().click();
+            await loginPage.propertyCodeInput.click();
             await page.keyboard.press('Control+V');
-            await expect(loginPage.getPropertyCodeInput()).toHaveValue('142');
+            await expect(loginPage.propertyCodeInput).toHaveValue('142');
         });
     });
 
@@ -312,7 +312,7 @@ test.describe('Functional Tests', () => {
             const shown = await waitForToastMessage(page, /Login Failed|Invalid credentials/i);
             expect(shown).toBeTruthy();
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -326,7 +326,7 @@ test.describe('Functional Tests', () => {
         });
         await step('Refresh the page and verify the field is empty again', async () => {
             await page.reload();
-            await expect(loginPage.getUsernameInput()).toHaveValue('');
+            await expect(loginPage.usernameInput).toHaveValue('');
         });
     });
 
@@ -354,7 +354,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillUsername('John Doe');
         });
         await step('Verify the exact value is retained in the field', async () => {
-            await expect(loginPage.getUsernameInput()).toHaveValue('John Doe');
+            await expect(loginPage.usernameInput).toHaveValue('John Doe');
         });
     });
 
@@ -370,6 +370,7 @@ test.describe('Functional Tests', () => {
             await expect(page).toHaveURL(/\/dashboard/);
         });
         await step('Wait past the access token\'s expiry window', async () => {
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: waiting past the real token-expiry window, not a hedge
             await page.waitForTimeout(70000);
         });
         await step('Reload and verify the session is still valid (refresh token silently renews it)', async () => {
@@ -404,7 +405,7 @@ test.describe('Functional Tests', () => {
             const shown = await waitForToastMessage(page, /Login Failed/i);
             expect(shown).toBeTruthy();
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -428,9 +429,10 @@ test.describe('Functional Tests', () => {
             await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
         });
         await step('Verify the page stays on login without crashing while the request is pending', async () => {
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving the page did NOT navigate away while a request is pending
             await page.waitForTimeout(5000);
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getUsernameInput()).toBeVisible();
+            await expect(loginPage.usernameInput).toBeVisible();
         });
     });
 });

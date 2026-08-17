@@ -29,8 +29,8 @@ test.describe('Hotel Website Studio Page', () => {
         // =========================================
         test('TC_NO_0683: Verify direct URL access to /website/studio loads the page for an authenticated user', async ({ page, websiteStudioPage: studio }) => {
             await expect(page).toHaveURL(/\/website\/studio/);
-            await expect(studio.getPageHeading()).toBeVisible();
-            await expect(studio.getGenerateWebsiteButton()).toBeVisible();
+            await expect(studio.pageHeading).toBeVisible();
+            await expect(studio.generateWebsiteButton).toBeVisible();
         });
 
         // ========== TC_NO_0684 =====================
@@ -47,7 +47,7 @@ test.describe('Hotel Website Studio Page', () => {
                 await page.goBack();
                 await expect(page).toHaveURL(/\/website\/studio$/);
                 await studio.waitForLoaded();
-                await expect(studio.getGenerateWebsiteButton()).toBeVisible();
+                await expect(studio.generateWebsiteButton).toBeVisible();
             });
         });
     });

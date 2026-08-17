@@ -17,7 +17,7 @@ async function reachSetNewPasswordScreen(changePasswordPage: HotelChangePassword
         const otp = await fetchLatestOtp(sinceDate, 60000);
         expect(otp).not.toBeNull();
         await changePasswordPage.submitOtp(otp!);
-        await expect(changePasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+        await expect(changePasswordPage.newPasswordInput).toBeVisible({ timeout: 20000 });
     });
 }
 
@@ -35,7 +35,7 @@ test.describe('Hotel Change Password Page', () => {
                 await changePasswordPage.clickVerify();
             });
             await step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
-                await expect(changePasswordPage.getUsernameRequiredError()).toBeVisible();
+                await expect(changePasswordPage.usernameRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
             });
         });
@@ -50,7 +50,7 @@ test.describe('Hotel Change Password Page', () => {
                 await changePasswordPage.clickVerify();
             });
             await step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
-                await expect(changePasswordPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(changePasswordPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
             });
         });
@@ -64,8 +64,8 @@ test.describe('Hotel Change Password Page', () => {
                 await changePasswordPage.clickVerify();
             });
             await step('Verify both inline errors are shown', async () => {
-                await expect(changePasswordPage.getUsernameRequiredError()).toBeVisible();
-                await expect(changePasswordPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(changePasswordPage.usernameRequiredError).toBeVisible();
+                await expect(changePasswordPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/dashboard\/change-password/);
             });
         });
@@ -85,10 +85,10 @@ test.describe('Hotel Change Password Page', () => {
             });
 
             const cases: Array<{ label: string; password: string; unmet: () => import('@playwright/test').Locator }> = [
-                { label: 'shorter than 8 characters', password: 'Ab1defg', unmet: () => changePasswordPage.getLengthRequirement() },
-                { label: 'missing a number', password: 'Abcdefgh', unmet: () => changePasswordPage.getNumberRequirement() },
-                { label: 'missing an uppercase letter', password: 'abcdefg1', unmet: () => changePasswordPage.getUppercaseRequirement() },
-                { label: 'missing a lowercase letter', password: 'ABCDEFG1', unmet: () => changePasswordPage.getLowercaseRequirement() },
+                { label: 'shorter than 8 characters', password: 'Ab1defg', unmet: () => changePasswordPage.lengthRequirement },
+                { label: 'missing a number', password: 'Abcdefgh', unmet: () => changePasswordPage.numberRequirement },
+                { label: 'missing an uppercase letter', password: 'abcdefg1', unmet: () => changePasswordPage.uppercaseRequirement },
+                { label: 'missing a lowercase letter', password: 'ABCDEFG1', unmet: () => changePasswordPage.lowercaseRequirement },
             ];
 
             for (const c of cases) {
@@ -98,9 +98,8 @@ test.describe('Hotel Change Password Page', () => {
                     expect(await changePasswordPage.isRequirementMet(c.unmet())).toBe(false);
 
                     await changePasswordPage.clickUpdatePassword();
-                    await page.waitForTimeout(1200);
-                    await expect(changePasswordPage.getNewPasswordInput()).toBeVisible();
-                    await expect(changePasswordPage.getPasswordChangedSuccessHeading()).not.toBeVisible();
+                    await expect(changePasswordPage.newPasswordInput).toBeVisible();
+                    await expect(changePasswordPage.passwordChangedSuccessHeading).not.toBeVisible();
                 });
             }
         });
@@ -127,9 +126,9 @@ test.describe('Hotel Change Password Page', () => {
             });
 
             await step('Verify the mismatch error is shown and the change is not applied', async () => {
-                await expect(changePasswordPage.getPasswordMismatchError()).toBeVisible();
-                await expect(changePasswordPage.getNewPasswordInput()).toBeVisible();
-                await expect(changePasswordPage.getPasswordChangedSuccessHeading()).not.toBeVisible();
+                await expect(changePasswordPage.passwordMismatchError).toBeVisible();
+                await expect(changePasswordPage.newPasswordInput).toBeVisible();
+                await expect(changePasswordPage.passwordChangedSuccessHeading).not.toBeVisible();
             });
         });
     });

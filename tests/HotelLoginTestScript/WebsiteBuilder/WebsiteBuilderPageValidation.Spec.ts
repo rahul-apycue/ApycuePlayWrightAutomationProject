@@ -63,7 +63,7 @@ test.describe('Hotel Website Builder Page', () => {
             await step('Clear the field, press Enter, and verify the name is unchanged', async () => {
                 const input = builder.getActiveRenameInput();
                 await input.fill('');
-                expect(await input.inputValue()).toBe('');
+                await expect(input).toHaveValue('');
                 await input.press('Enter');
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 5000 });
             });

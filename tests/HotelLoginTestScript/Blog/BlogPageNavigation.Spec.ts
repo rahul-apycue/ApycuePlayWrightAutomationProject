@@ -30,7 +30,7 @@ test.describe('Hotel Blog Page', () => {
         // =========================================
         test('TC_NO_0710: Verify direct URL access to /website/blog loads the page for an authenticated user', async ({ page, blogPage }) => {
             await expect(page).toHaveURL(/\/website\/blog/);
-            await expect(blogPage.getPageHeading()).toBeVisible();
+            await expect(blogPage.pageHeading).toBeVisible();
         });
     });
 

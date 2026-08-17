@@ -48,7 +48,7 @@ test.describe('Task Status - UI Tests', () => {
             await page.waitForTimeout(1500);
         });
         await step('Verify Task Status heading or URL is correct', async () => {
-            const headingVisible = await taskStatusPage.getPageHeading().isVisible().catch(() => false);
+            const headingVisible = await taskStatusPage.pageHeading.isVisible().catch(() => false);
             const urlCorrect     = page.url().includes('/backoffice/task-status');
             expect(headingVisible || urlCorrect).toBeTruthy();
         });
@@ -73,9 +73,9 @@ test.describe('Task Status - UI Tests', () => {
             await page.waitForTimeout(2000);
         });
         await step('Verify task table or no-tasks message is displayed', async () => {
-            const hasTable   = await taskStatusPage.getTaskTable().isVisible().catch(() => false);
-            const hasNoTasks = await taskStatusPage.getNoTasksMessage().isVisible().catch(() => false);
-            const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
+            const hasTable   = await taskStatusPage.taskTable.isVisible().catch(() => false);
+            const hasNoTasks = await taskStatusPage.noTasksMessage.isVisible().catch(() => false);
+            const pageLoaded = await taskStatusPage.pageHeading.isVisible().catch(() => false) ||
                                page.url().includes('/backoffice/task-status');
             expect(hasTable || hasNoTasks || pageLoaded).toBeTruthy();
         });
@@ -90,7 +90,7 @@ test.describe('Task Status - UI Tests', () => {
             await page.waitForTimeout(2000);
         });
         await step('Check if tasks exist and verify status badges', async () => {
-            const hasTasks = await taskStatusPage.getTaskTable().isVisible().catch(() => false);
+            const hasTasks = await taskStatusPage.taskTable.isVisible().catch(() => false);
             if (hasTasks) {
                 const rowCount = await taskStatusPage.getTableRows().count();
                 if (rowCount > 0) {
@@ -98,7 +98,7 @@ test.describe('Task Status - UI Tests', () => {
                     expect(hasBadges !== undefined).toBeTruthy();
                 }
             }
-            const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
+            const pageLoaded = await taskStatusPage.pageHeading.isVisible().catch(() => false) ||
                                page.url().includes('/backoffice/task-status');
             expect(pageLoaded).toBeTruthy();
         });
@@ -113,13 +113,13 @@ test.describe('Task Status - UI Tests', () => {
             await page.waitForTimeout(1500);
         });
         await step('Check if status filter dropdown is present and clickable', async () => {
-            const hasFilter = await taskStatusPage.getStatusFilterDropdown().isVisible().catch(() => false);
+            const hasFilter = await taskStatusPage.statusFilterDropdown.isVisible().catch(() => false);
             if (hasFilter) {
-                await taskStatusPage.getStatusFilterDropdown().click();
+                await taskStatusPage.statusFilterDropdown.click();
                 await page.waitForTimeout(500);
                 await page.keyboard.press('Escape');
             }
-            const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
+            const pageLoaded = await taskStatusPage.pageHeading.isVisible().catch(() => false) ||
                                page.url().includes('/backoffice/task-status');
             expect(pageLoaded).toBeTruthy();
         });

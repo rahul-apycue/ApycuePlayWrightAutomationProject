@@ -32,19 +32,23 @@ test.describe('Security Tests', () => {
         // triggers the app's own silent-refresh "Login successful / Welcome back!" toast,
         // same as a real login — so a bare "grab whatever toast is visible" races against
         // it. Poll specifically for the verification-failure wording instead.
+        // A genuine bounded poll loop with a real exit condition — not a hedge on the assertions
+        // that use capturedMessages below, which run unconditionally after this resolves.
         const captureFailureMessage = async () => {
             const toast = page.locator('[data-sonner-toast], [role="alert"]').first();
             const pattern = /Verification failed|Invalid username or hotel code/i;
             const started = Date.now();
             while (Date.now() - started < 20000) {
-                const visible = await toast.isVisible().catch(() => false);
-                if (visible) {
-                    const text = ((await toast.textContent().catch(() => '')) ?? '').trim();
+                // eslint-disable-next-line playwright/no-conditional-in-test -- bounded poll loop, not a hedge; see comment above
+                if (await toast.isVisible()) {
+                    const text = (await toast.textContent() ?? '').trim();
+                    // eslint-disable-next-line playwright/no-conditional-in-test -- see comment above
                     if (pattern.test(text)) {
                         capturedMessages.push(text);
                         return;
                     }
                 }
+                // eslint-disable-next-line playwright/no-wait-for-timeout -- poll interval inside a bounded retry loop, not a hedge
                 await page.waitForTimeout(250);
             }
             capturedMessages.push('');

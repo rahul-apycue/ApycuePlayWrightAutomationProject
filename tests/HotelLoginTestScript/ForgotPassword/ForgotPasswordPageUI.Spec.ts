@@ -22,23 +22,23 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0477: Verify that all forgot-password step-1 page elements are displayed correctly', async ({ forgotPasswordPage, page }) => {
         await step('Verify Apycue logo is visible', async () => {
-            await expect(forgotPasswordPage.getLogo()).toBeVisible();
+            await expect(forgotPasswordPage.logo).toBeVisible();
         });
         await step('Verify "Forgot Password?" heading is visible', async () => {
-            await expect(forgotPasswordPage.getPageHeading()).toBeVisible();
+            await expect(forgotPasswordPage.pageHeading).toBeVisible();
         });
         await step('Verify subtext is visible', async () => {
-            await expect(forgotPasswordPage.getPageSubtext()).toBeVisible();
+            await expect(forgotPasswordPage.pageSubtext).toBeVisible();
         });
         await step('Verify username input field is visible', async () => {
-            await expect(forgotPasswordPage.getUsernameInput()).toBeVisible();
+            await expect(forgotPasswordPage.usernameInput).toBeVisible();
         });
         await step('Verify property code input field is visible', async () => {
-            await expect(forgotPasswordPage.getPropertyCodeInput()).toBeVisible();
+            await expect(forgotPasswordPage.propertyCodeInput).toBeVisible();
         });
         await step('Verify Verify button is visible and enabled', async () => {
-            await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
-            await expect(forgotPasswordPage.getVerifyButton()).toBeEnabled();
+            await expect(forgotPasswordPage.verifyButton).toBeVisible();
+            await expect(forgotPasswordPage.verifyButton).toBeEnabled();
         });
         await step('Verify browser tab title contains "apycue"', async () => {
             await expect(page).toHaveTitle(/apycue/i);
@@ -51,12 +51,12 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0478: Verify field labels are displayed correctly on the forgot-password form', async ({ forgotPasswordPage }) => {
         await step('Verify Username label is visible with correct text', async () => {
-            await expect(forgotPasswordPage.getUsernameLabel()).toBeVisible();
-            await expect(forgotPasswordPage.getUsernameLabel()).toHaveText('Username');
+            await expect(forgotPasswordPage.usernameLabel).toBeVisible();
+            await expect(forgotPasswordPage.usernameLabel).toHaveText('Username');
         });
         await step('Verify Property Code label is visible with correct text', async () => {
-            await expect(forgotPasswordPage.getPropertyCodeLabel()).toBeVisible();
-            await expect(forgotPasswordPage.getPropertyCodeLabel()).toHaveText('Property Code');
+            await expect(forgotPasswordPage.propertyCodeLabel).toBeVisible();
+            await expect(forgotPasswordPage.propertyCodeLabel).toHaveText('Property Code');
         });
     });
 
@@ -66,10 +66,10 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0479: Verify username and property code fields have correct placeholder text', async ({ forgotPasswordPage }) => {
         await step('Verify username placeholder is "Enter your username"', async () => {
-            await expect(forgotPasswordPage.getUsernameInput()).toHaveAttribute('placeholder', 'Enter your username');
+            await expect(forgotPasswordPage.usernameInput).toHaveAttribute('placeholder', 'Enter your username');
         });
         await step('Verify property code placeholder is "Enter your property code"', async () => {
-            await expect(forgotPasswordPage.getPropertyCodeInput()).toHaveAttribute('placeholder', 'Enter your property code');
+            await expect(forgotPasswordPage.propertyCodeInput).toHaveAttribute('placeholder', 'Enter your property code');
         });
     });
 
@@ -82,9 +82,9 @@ test.describe('UI Tests', () => {
             await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
         });
         await step('Verify masked email text, email input, and Verify & Continue button are visible', async () => {
-            await expect(forgotPasswordPage.getMaskedEmailText()).toBeVisible();
-            await expect(forgotPasswordPage.getEmailConfirmInput()).toBeVisible();
-            await expect(forgotPasswordPage.getVerifyContinueButton()).toBeVisible();
+            await expect(forgotPasswordPage.maskedEmailText).toBeVisible();
+            await expect(forgotPasswordPage.emailConfirmInput).toBeVisible();
+            await expect(forgotPasswordPage.verifyContinueButton).toBeVisible();
         });
     });
 
@@ -103,13 +103,12 @@ test.describe('UI Tests', () => {
         await step('Verify card is horizontally centered on viewport', async () => {
             const box = await card.boundingBox();
             const viewport = page.viewportSize();
-            expect(box).not.toBeNull();
-            expect(viewport).not.toBeNull();
-            if (box && viewport) {
-                const cardCenter = box.x + box.width / 2;
-                const viewportCenter = viewport.width / 2;
-                expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(100);
+            if (!box || !viewport) {
+                throw new Error('Could not measure the card or viewport — boundingBox()/viewportSize() returned null.');
             }
+            const cardCenter = box.x + box.width / 2;
+            const viewportCenter = viewport.width / 2;
+            expect(Math.abs(cardCenter - viewportCenter)).toBeLessThan(100);
         });
     });
 
@@ -137,31 +136,31 @@ test.describe('UI Tests', () => {
                 await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
                 await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await forgotPasswordPage.clickVerifyAndContinue();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
 
                 const otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await forgotPasswordPage.submitOtp(otp!);
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
+                await expect(forgotPasswordPage.newPasswordInput).toBeVisible();
             });
 
             await step('Verify New Password and Confirm Password fields are visible and masked', async () => {
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
-                await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
-                await expect(forgotPasswordPage.getConfirmPasswordInput()).toBeVisible();
-                await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+                await expect(forgotPasswordPage.newPasswordInput).toBeVisible();
+                await expect(forgotPasswordPage.newPasswordInput).toHaveAttribute('type', 'password');
+                await expect(forgotPasswordPage.confirmPasswordInput).toBeVisible();
+                await expect(forgotPasswordPage.confirmPasswordInput).toHaveAttribute('type', 'password');
             });
 
             await step('Verify the password requirement checklist items are visible', async () => {
-                await expect(forgotPasswordPage.getLengthRequirement()).toBeVisible();
-                await expect(forgotPasswordPage.getNumberRequirement()).toBeVisible();
-                await expect(forgotPasswordPage.getLowercaseRequirement()).toBeVisible();
-                await expect(forgotPasswordPage.getUppercaseRequirement()).toBeVisible();
+                await expect(forgotPasswordPage.lengthRequirement).toBeVisible();
+                await expect(forgotPasswordPage.numberRequirement).toBeVisible();
+                await expect(forgotPasswordPage.lowercaseRequirement).toBeVisible();
+                await expect(forgotPasswordPage.uppercaseRequirement).toBeVisible();
             });
 
             await step('Verify the Update Password button is visible and enabled', async () => {
-                await expect(forgotPasswordPage.getUpdatePasswordButton()).toBeVisible();
-                await expect(forgotPasswordPage.getUpdatePasswordButton()).toBeEnabled();
+                await expect(forgotPasswordPage.updatePasswordButton).toBeVisible();
+                await expect(forgotPasswordPage.updatePasswordButton).toBeEnabled();
             });
         });
     });
@@ -185,33 +184,33 @@ test.describe('UI Tests', () => {
                 const otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await forgotPasswordPage.submitOtp(otp!);
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+                await expect(forgotPasswordPage.newPasswordInput).toBeVisible({ timeout: 20000 });
             });
         });
 
         await step('Type into both fields and verify they start masked', async () => {
             await forgotPasswordPage.fillNewPassword('SampleValue1');
             await forgotPasswordPage.fillConfirmPassword('SampleValue2');
-            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
-            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(forgotPasswordPage.newPasswordInput).toHaveAttribute('type', 'password');
+            await expect(forgotPasswordPage.confirmPasswordInput).toHaveAttribute('type', 'password');
         });
 
         await step('Toggle New Password visibility and verify only that field becomes plain text', async () => {
-            await forgotPasswordPage.getNewPasswordToggle().click();
-            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
-            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+            await forgotPasswordPage.newPasswordToggle.click();
+            await expect(forgotPasswordPage.newPasswordInput).toHaveAttribute('type', 'text');
+            await expect(forgotPasswordPage.confirmPasswordInput).toHaveAttribute('type', 'password');
         });
 
         await step('Toggle Confirm Password visibility and verify both fields are now plain text', async () => {
-            await forgotPasswordPage.getConfirmPasswordToggle().click();
-            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
-            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+            await forgotPasswordPage.confirmPasswordToggle.click();
+            await expect(forgotPasswordPage.newPasswordInput).toHaveAttribute('type', 'text');
+            await expect(forgotPasswordPage.confirmPasswordInput).toHaveAttribute('type', 'text');
         });
 
         await step('Toggle New Password back and verify it re-masks independently of Confirm Password', async () => {
-            await forgotPasswordPage.getNewPasswordToggle().click();
-            await expect(forgotPasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
-            await expect(forgotPasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+            await forgotPasswordPage.newPasswordToggle.click();
+            await expect(forgotPasswordPage.newPasswordInput).toHaveAttribute('type', 'password');
+            await expect(forgotPasswordPage.confirmPasswordInput).toHaveAttribute('type', 'text');
         });
     });
 });

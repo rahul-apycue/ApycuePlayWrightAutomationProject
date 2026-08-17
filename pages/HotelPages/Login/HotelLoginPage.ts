@@ -8,23 +8,23 @@ import { Page, Locator } from '@playwright/test';
 export class HotelLoginPage {
     private page: Page;
 
-    private usernameInput: Locator;
-    private passwordInput: Locator;
-    private propertyCodeInput: Locator;
-    private signInButton: Locator;
-    private forgotPasswordLink: Locator;
-    private passwordToggle: Locator;
-    private pageHeading: Locator;
-    private pageSubtext: Locator;
-    private logo: Locator;
-    private usernameLabel: Locator;
-    private passwordLabel: Locator;
-    private propertyCodeLabel: Locator;
-    private termsText: Locator;
-    private toast: Locator;
-    private usernameRequiredError: Locator;
-    private passwordMinLengthError: Locator;
-    private propertyCodeRequiredError: Locator;
+    readonly usernameInput: Locator;
+    readonly passwordInput: Locator;
+    readonly propertyCodeInput: Locator;
+    readonly signInButton: Locator;
+    readonly forgotPasswordLink: Locator;
+    readonly passwordToggle: Locator;
+    readonly pageHeading: Locator;
+    readonly pageSubtext: Locator;
+    readonly logo: Locator;
+    readonly usernameLabel: Locator;
+    readonly passwordLabel: Locator;
+    readonly propertyCodeLabel: Locator;
+    readonly termsText: Locator;
+    readonly toast: Locator;
+    readonly usernameRequiredError: Locator;
+    readonly passwordMinLengthError: Locator;
+    readonly propertyCodeRequiredError: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -60,6 +60,7 @@ export class HotelLoginPage {
                 if (attempt === 3) {
                     throw error;
                 }
+                // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate exponential backoff on a transient network reset, not a hedge
                 await this.page.waitForTimeout(1500 * attempt);
             }
         }
@@ -101,21 +102,4 @@ export class HotelLoginPage {
         await this.forgotPasswordLink.click();
     }
 
-    getUsernameInput() { return this.usernameInput; }
-    getPasswordInput() { return this.passwordInput; }
-    getPropertyCodeInput() { return this.propertyCodeInput; }
-    getSignInButton() { return this.signInButton; }
-    getForgotPasswordLink() { return this.forgotPasswordLink; }
-    getPasswordToggle() { return this.passwordToggle; }
-    getPageHeading() { return this.pageHeading; }
-    getPageSubtext() { return this.pageSubtext; }
-    getLogo() { return this.logo; }
-    getUsernameLabel() { return this.usernameLabel; }
-    getPasswordLabel() { return this.passwordLabel; }
-    getPropertyCodeLabel() { return this.propertyCodeLabel; }
-    getTermsText() { return this.termsText; }
-    getToast() { return this.toast; }
-    getUsernameRequiredError() { return this.usernameRequiredError; }
-    getPasswordMinLengthError() { return this.passwordMinLengthError; }
-    getPropertyCodeRequiredError() { return this.propertyCodeRequiredError; }
 }

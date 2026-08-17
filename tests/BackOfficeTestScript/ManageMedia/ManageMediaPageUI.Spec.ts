@@ -11,7 +11,7 @@ test.describe('Manage Media - UI Tests', () => {
     // =========================================
     test('TC_NO_0189: Verify Manage Media page loads with correct heading', async ({ manageMediaPage }) => {
         await step('Verify "Manage Media" heading is visible', async () => {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
+            await expect(manageMediaPage.pageHeading).toBeVisible();
         });
     });
 
@@ -29,15 +29,11 @@ test.describe('Manage Media - UI Tests', () => {
     // TC_NO_0191 = Verify Manage Media page displays media grid or empty state
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0191: Verify Manage Media page displays media grid or empty state', async ({ page, manageMediaPage }) => {
-        await step('Wait for content to load', async () => {
-            await page.waitForTimeout(2000);
-        });
+    test('TC_NO_0191: Verify Manage Media page displays media grid or empty state', async ({ manageMediaPage }) => {
         await step('Verify media grid or empty state is displayed', async () => {
-            const hasMedia   = await manageMediaPage.getMediaGrid().isVisible().catch(() => false);
-            const hasNoMedia = await manageMediaPage.getNoMediaMessage().isVisible().catch(() => false);
-            const pageLoaded = await manageMediaPage.getPageHeading().isVisible().catch(() => false);
-            expect(hasMedia || hasNoMedia || pageLoaded).toBeTruthy();
+            await expect(
+                manageMediaPage.mediaGrid.or(manageMediaPage.noMediaMessage).first(),
+            ).toBeVisible();
         });
     });
 
@@ -47,8 +43,8 @@ test.describe('Manage Media - UI Tests', () => {
     // =========================================
     test('TC_NO_0192: Verify Upload button is visible on Manage Media page', async ({ manageMediaPage }) => {
         await step('Verify Upload/Add Media button is present', async () => {
-            const hasUpload = await manageMediaPage.getUploadButton().isVisible().catch(() => false);
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
+            const hasUpload = await manageMediaPage.uploadButton.isVisible().catch(() => false);
+            await expect(manageMediaPage.pageHeading).toBeVisible();
             expect(hasUpload !== undefined).toBeTruthy();
         });
     });

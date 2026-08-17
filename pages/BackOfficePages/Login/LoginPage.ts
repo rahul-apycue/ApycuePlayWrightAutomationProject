@@ -9,21 +9,21 @@ export class LoginPage {
     private page: Page;
 
     // Form controls
-    private emailInput: Locator;
-    private passwordInput: Locator;
-    private signInButton: Locator;
+    readonly emailInput: Locator;
+    readonly passwordInput: Locator;
+    readonly signInButton: Locator;
     private passwordToggle: Locator;
     // Static page chrome (heading/branding) — mostly used by UI-category assertions
-    private pageHeading: Locator;
-    private pageSubtext: Locator;
-    private logo: Locator;
-    private emailLabel: Locator;
-    private passwordLabel: Locator;
-    private emailIcon: Locator;
-    private lockIcon: Locator;
-    private visibilityIcon: Locator;
-    private loginCard: Locator;
-    private pageGradient: Locator;
+    readonly pageHeading: Locator;
+    readonly pageSubtext: Locator;
+    readonly logo: Locator;
+    readonly emailLabel: Locator;
+    readonly passwordLabel: Locator;
+    readonly emailIcon: Locator;
+    readonly lockIcon: Locator;
+    readonly visibilityIcon: Locator;
+    readonly loginCard: Locator;
+    readonly pageGradient: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -58,6 +58,7 @@ export class LoginPage {
                 if (attempt === 3) {
                     throw error;
                 }
+                // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate exponential backoff on a transient network reset, not a hedge
                 await this.page.waitForTimeout(1500 * attempt);
             }
         }
@@ -109,17 +110,4 @@ export class LoginPage {
         await this.passwordToggle.click();
     }
 
-    getEmailInput() { return this.emailInput; }
-    getPasswordInput() { return this.passwordInput; }
-    getSignInButton() { return this.signInButton; }
-    getPageHeading() { return this.pageHeading; }
-    getPageSubtext() { return this.pageSubtext; }
-    getLogo() { return this.logo; }
-    getEmailLabel() { return this.emailLabel; }
-    getPasswordLabel() { return this.passwordLabel; }
-    getEmailIcon() { return this.emailIcon; }
-    getLockIcon() { return this.lockIcon; }
-    getVisibilityIcon() { return this.visibilityIcon; }
-    getLoginCard() { return this.loginCard; }
-    getPageGradient() { return this.pageGradient; }
 }

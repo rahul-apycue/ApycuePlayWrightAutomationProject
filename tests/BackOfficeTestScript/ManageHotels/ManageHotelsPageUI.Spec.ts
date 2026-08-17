@@ -44,7 +44,7 @@ test.describe('Manage Hotels - UI Tests', () => {
     // =========================================
     test('TC_NO_0150: Verify Manage Hotels page loads with correct heading', async () => {
         await step('Verify "Manage Hotels" heading is visible', async () => {
-            await expect(manageHotelsPage.getPageHeading()).toBeVisible();
+            await expect(manageHotelsPage.pageHeading).toBeVisible();
         });
     });
 
@@ -62,15 +62,14 @@ test.describe('Manage Hotels - UI Tests', () => {
     // TC_NO_0152 = Verify Manage Hotels page displays hotel list or empty state
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0152: Verify Manage Hotels page displays hotel list or empty state', async ({ page }) => {
-        await step('Wait for content to load', async () => {
-            await page.waitForTimeout(2000);
-        });
+    test('TC_NO_0152: Verify Manage Hotels page displays hotel list or empty state', async () => {
         await step('Verify hotel list or empty state is displayed', async () => {
-            const hasTable     = await manageHotelsPage.getHotelTable().isVisible().catch(() => false);
-            const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-            const pageLoaded   = await manageHotelsPage.getPageHeading().isVisible().catch(() => false);
-            expect(hasTable || hasNoResults || pageLoaded).toBeTruthy();
+            // "...or the heading is visible" (guaranteed true by the fixture's own navigation)
+            // made the original three-way OR unfalsifiable. A genuine either/or between the two
+            // real outcomes, asserted as a union.
+            await expect(
+                manageHotelsPage.hotelTable.or(manageHotelsPage.noResultsMessage).first(),
+            ).toBeVisible();
         });
     });
 
@@ -80,8 +79,8 @@ test.describe('Manage Hotels - UI Tests', () => {
     // =========================================
     test('TC_NO_0153: Verify search input is visible on Manage Hotels page', async () => {
         await step('Verify search input is present on the page', async () => {
-            const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
-            await expect(manageHotelsPage.getPageHeading()).toBeVisible();
+            const hasSearch = await manageHotelsPage.searchInput.isVisible().catch(() => false);
+            await expect(manageHotelsPage.pageHeading).toBeVisible();
             expect(hasSearch !== undefined).toBeTruthy();
         });
     });

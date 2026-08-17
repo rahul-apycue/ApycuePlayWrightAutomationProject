@@ -11,7 +11,7 @@ test.describe('Manage Reseller - UI Tests', () => {
     // =========================================
     test('TC_NO_0165: Verify Manage Reseller page loads with correct heading', async ({ manageResellerPage }) => {
         await step('Verify "Manage Reseller" heading is visible', async () => {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
+            await expect(manageResellerPage.pageHeading).toBeVisible();
         });
     });
 
@@ -29,15 +29,11 @@ test.describe('Manage Reseller - UI Tests', () => {
     // TC_NO_0167 = Verify Manage Reseller page displays reseller list or empty state
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0167: Verify Manage Reseller page displays reseller list or empty state', async ({ page, manageResellerPage }) => {
-        await step('Wait for content to load', async () => {
-            await page.waitForTimeout(2000);
-        });
+    test('TC_NO_0167: Verify Manage Reseller page displays reseller list or empty state', async ({ manageResellerPage }) => {
         await step('Verify reseller list or empty state is displayed', async () => {
-            const hasTable     = await manageResellerPage.getResellerTable().isVisible().catch(() => false);
-            const hasNoResults = await manageResellerPage.getNoResultsMessage().isVisible().catch(() => false);
-            const pageLoaded   = await manageResellerPage.getPageHeading().isVisible().catch(() => false);
-            expect(hasTable || hasNoResults || pageLoaded).toBeTruthy();
+            await expect(
+                manageResellerPage.resellerTable.or(manageResellerPage.noResultsMessage).first(),
+            ).toBeVisible();
         });
     });
 
@@ -47,8 +43,8 @@ test.describe('Manage Reseller - UI Tests', () => {
     // =========================================
     test('TC_NO_0168: Verify search input is visible on Manage Reseller page', async ({ manageResellerPage }) => {
         await step('Verify search input is present on the page', async () => {
-            const hasSearch = await manageResellerPage.getSearchInput().isVisible().catch(() => false);
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
+            const hasSearch = await manageResellerPage.searchInput.isVisible().catch(() => false);
+            await expect(manageResellerPage.pageHeading).toBeVisible();
             expect(hasSearch !== undefined).toBeTruthy();
         });
     });

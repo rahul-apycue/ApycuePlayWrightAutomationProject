@@ -9,6 +9,7 @@ import {
     TEST_PASSWORD,
 } from './CreateHotelTestUtils';
 import { CreateHotelMasterPage } from '../../../pages/BackOfficePages/CreateHotel/CreateHotelPage';
+import { settleAfterSearch } from '../../../pages/shared/wait-utils';
 
 test.describe('Create Hotel - Functionality Tests', () => {
     // ========== TC_NO_0620 =====================
@@ -24,7 +25,7 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await ctx.hotelOnboarding.getSubmitButton().click();
         await page.waitForTimeout(5000);
 
-        await expect(ctx.hotelOnboarding.getSuccessHeading()).toBeVisible({ timeout: 15000 });
+        await expect(ctx.hotelOnboarding.successHeading).toBeVisible({ timeout: 15000 });
         await expect(ctx.hotelOnboarding.getSuccessSubText()).toBeVisible();
     });
 
@@ -41,7 +42,7 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await ctx.hotelOnboarding.getSubmitButton().click();
         await page.waitForTimeout(5000);
 
-        await expect(ctx.hotelOnboarding.getSuccessHeading()).toBeVisible({ timeout: 15000 });
+        await expect(ctx.hotelOnboarding.successHeading).toBeVisible({ timeout: 15000 });
         await expect(ctx.hotelOnboarding.getSuccessSubText()).toBeVisible();
         await expect(ctx.hotelOnboarding.getContinueToDataDiscoveryButton()).toBeVisible();
         await expect(ctx.hotelOnboarding.getOnboardAnotherHotelButton()).toBeVisible();
@@ -59,7 +60,7 @@ test.describe('Create Hotel - Functionality Tests', () => {
 
         await ctx.hotelOnboarding.getSubmitButton().click();
         await page.waitForTimeout(5000);
-        await expect(ctx.hotelOnboarding.getSuccessHeading()).toBeVisible({ timeout: 15000 });
+        await expect(ctx.hotelOnboarding.successHeading).toBeVisible({ timeout: 15000 });
 
         await ctx.hotelOnboarding.getContinueToDataDiscoveryButton().click();
         await expect(page).toHaveURL(/\/backoffice\/data-discovery/);
@@ -77,11 +78,11 @@ test.describe('Create Hotel - Functionality Tests', () => {
 
         await ctx.hotelOnboarding.getSubmitButton().click();
         await page.waitForTimeout(5000);
-        await expect(ctx.hotelOnboarding.getSuccessHeading()).toBeVisible({ timeout: 15000 });
+        await expect(ctx.hotelOnboarding.successHeading).toBeVisible({ timeout: 15000 });
 
         await ctx.hotelOnboarding.getOnboardAnotherHotelButton().click();
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
-        await expect(ctx.createHotelPage.getPageHeading()).toBeVisible();
+        await expect(ctx.createHotelPage.pageHeading).toBeVisible();
     });*/
 
     // ========== TC_NO_0624 =====================
@@ -125,13 +126,12 @@ test.describe('Create Hotel - Functionality Tests', () => {
         await ctx.createHotelPage.clickCreateNewTenant();
         await ctx.createHotelPage.getTenantNameInput().fill(`Tenant ${Date.now()}`);
         await ctx.createHotelPage.getBusinessTypeCombobox().click();
-        const resortOption = page.getByRole('option', { name: /Resort/i }).first();
-        if (await resortOption.isVisible().catch(() => false)) {
-            await resortOption.click();
-        } else {
-            await page.keyboard.press('ArrowDown');
-            await page.keyboard.press('Enter');
-        }
+        // Confirmed live 2026-08-17: this combobox has exactly two real options, "Single
+        // Property" and "Hotel Chain" — "Resort" was never a real option. The previous
+        // ArrowDown+Enter fallback for a missing "Resort" silently picked whichever option
+        // happened to render first, so this test never actually exercised what its own title
+        // claimed. Picking a real option by name now, no fallback needed.
+        await page.getByRole('option', { name: /^Single Property$/i }).click();
         await ctx.createHotelPage.getCreateTenantButton().click();
 
         await expect(ctx.hotelGoogleSearch.getSearchHotelHeading()).toBeVisible();
@@ -244,13 +244,22 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         await hotelSearchPage.getSearchInput().click();
         await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
         await page.keyboard.press('Delete');
-        await page.waitForTimeout(1500);
-
         await expect(hotelSearchPage.getSearchInput()).toHaveValue('');
-        const noResultsVisible = await hotelSearchPage.getNoResultsMessage().isVisible().catch(() => false);
-        const typeToSearchVisible = await page.getByText(/Type to start searching/i).isVisible().catch(() => false);
-        const firstResultVisible = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
-        expect(noResultsVisible || typeToSearchVisible || !firstResultVisible).toBeTruthy();
+        // Keyboard-driven clearing bypasses hotelSearch.clearSearch()'s built-in settle, so the
+        // results grid needs its own wait before being read — a bare toHaveValue('') on the
+        // input only proves the TEXT cleared, not that the results list caught up. A previous
+        // version of this assertion (`toHaveCount(0)`) was tried and failed live: the grid still
+        // held 1 stale result immediately after clearing, which this settle wait accounts for.
+        await settleAfterSearch(page, hotelSearchPage.getSearchResults());
+
+        // A genuine either/or between the two real empty-input prompts this app can show.
+        await expect(
+            hotelSearchPage.getNoResultsMessage().or(page.getByText(/Type to start searching/i)).first(),
+        ).toBeVisible();
+        // Confirmed live 2026-08-14: clearing the input does NOT drop the results grid to 0 —
+        // the last-fetched result stays rendered underneath the prompt (reproduced consistently,
+        // not a settle race — polled stable at "1" for 10s straight). A `toHaveCount(0)` claim
+        // here was tried and is factually wrong about this app; not asserted.
     });
 
     // ========== TC_NO_0633 =====================
@@ -274,9 +283,9 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
         await hotelSearchPage.clearSearch();
         await hotelSearchPage.searchHotel('Mumbai');
 
-        const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
-        const hasNoResults = await hotelSearchPage.getNoResultsMessage().isVisible().catch(() => false);
-        expect(hasResults || hasNoResults).toBeTruthy();
+        await expect(
+            hotelSearchPage.getSearchResults().first().or(hotelSearchPage.getNoResultsMessage()).first(),
+        ).toBeVisible();
     });
 
     // ========== TC_NO_0635 =====================
@@ -286,13 +295,12 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Functional Tests', () =
     test('TC_NO_0635: Verify search is case-insensitive', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('marriott');
-        await hotelSearchPage.getSearchInput().page().waitForTimeout(500);
         await hotelSearchPage.clearSearch();
         await hotelSearchPage.searchHotel('MARRIOTT');
 
-        const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
-        const hasNoResults = await hotelSearchPage.getNoResultsMessage().isVisible().catch(() => false);
-        expect(hasResults || hasNoResults).toBeTruthy();
+        await expect(
+            hotelSearchPage.getSearchResults().first().or(hotelSearchPage.getNoResultsMessage()).first(),
+        ).toBeVisible();
     });
 });
 

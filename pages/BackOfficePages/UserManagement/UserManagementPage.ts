@@ -1,44 +1,50 @@
 ﻿import { Page, Locator } from '@playwright/test';
+import { expectAnyVisible, settleAfterSearch } from '../../shared/wait-utils';
+import { ListPageBase } from '../shared/ListPageBase';
 
 /**
  * Page Object for /backoffice/users — Back Office staff user list, Create/Edit form (role,
  * hotel access, module-access checkboxes), and Deactivate/Reactivate. Distinct from the Hotel
  * suite's per-property users — this manages admin-side accounts only.
+ *
+ * Extends the plain ListPageBase, not ReasonModalListPageBase (see that class's own comment) —
+ * this is the one page where Deactivate and Reactivate aren't symmetric: Reactivate has no
+ * reason step at all (confirmed live 2026-07-24), so it keeps its own deactivateWithReason()/
+ * confirmReactivation() below rather than the generic select(Any)ReasonAndConfirm() the other
+ * three list pages share.
  */
-export class UserManagementPage {
+export class UserManagementPage extends ListPageBase {
 
-    private page: Page;
-
-    private pageHeading: Locator;
-    private searchInput: Locator;
-    private userTable: Locator;
-    private usersSummary: Locator;
-    private addUserButton: Locator;
-    private noResultsMessage: Locator;
-    private paginationNext: Locator;
-    private paginationPrev: Locator;
-    private createUserFormHeading: Locator;
-    private editUserFormHeading: Locator;
-    private editUserFormSubtitle: Locator;
-    private roleCombobox: Locator;
-    private firstNameInput: Locator;
-    private lastNameInput: Locator;
-    private emailInput: Locator;
-    private usernameInput: Locator;
-    private assignHotelInput: Locator;
-    private assignHotelsByCountryCombobox: Locator;
-    private removeHotelInput: Locator;
-    private formCancelButton: Locator;
-    private formCreateUserButton: Locator;
-    private formSaveChangesButton: Locator;
-    private formSubmitButton: Locator;
-    private basicInformationHeading: Locator;
-    private hotelAccessHeading: Locator;
-    private moduleAccessHeading: Locator;
-    private usernameReadonlyHint: Locator;
+    readonly pageHeading: Locator;
+    readonly searchInput: Locator;
+    readonly userTable: Locator;
+    readonly usersSummary: Locator;
+    readonly addUserButton: Locator;
+    readonly noResultsMessage: Locator;
+    readonly paginationNext: Locator;
+    readonly paginationPrev: Locator;
+    readonly createUserFormHeading: Locator;
+    readonly editUserFormHeading: Locator;
+    readonly editUserFormSubtitle: Locator;
+    readonly roleCombobox: Locator;
+    readonly firstNameInput: Locator;
+    readonly lastNameInput: Locator;
+    readonly emailInput: Locator;
+    readonly usernameInput: Locator;
+    readonly assignHotelInput: Locator;
+    readonly assignHotelsByCountryCombobox: Locator;
+    readonly removeHotelInput: Locator;
+    readonly formCancelButton: Locator;
+    readonly formCreateUserButton: Locator;
+    readonly formSaveChangesButton: Locator;
+    readonly formSubmitButton: Locator;
+    readonly basicInformationHeading: Locator;
+    readonly hotelAccessHeading: Locator;
+    readonly moduleAccessHeading: Locator;
+    readonly usernameReadonlyHint: Locator;
 
     constructor(page: Page) {
-        this.page = page;
+        super(page, 'User');
 
         this.pageHeading = page.getByRole('heading', { name: /User Management|Manage Users|Users/i });
         this.searchInput = page.getByPlaceholder(/search/i);
@@ -75,55 +81,27 @@ export class UserManagementPage {
 
     async searchUser(query: string) {
         await this.searchInput.fill(query);
-        await this.page.waitForTimeout(2000);
+        await settleAfterSearch(this.page, this.getTableRows());
     }
 
     async clearSearch() {
         await this.searchInput.clear();
-        await this.page.waitForTimeout(1000);
+        await settleAfterSearch(this.page, this.getTableRows());
     }
 
     /**
-     * Waits for user list area to finish initial loading and show a stable state.
-     * Stable state means: table rows, summary, empty-state message, or action controls appear.
+     * Waits for the user list to reach one of its legitimate end states — a rendered table, the
+     * "Showing N users" summary, or a "no results" message — and throws naming all three if none
+     * appears. Which one it is depends on data that isn't known ahead of time.
      */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
-        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
-
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const hasRows = await this.getTableRows().count().then(c => c > 0).catch(() => false);
-            const hasSummary = await this.usersSummary.isVisible().catch(() => false);
-            const hasNoResults = await this.noResultsMessage.isVisible().catch(() => false);
-            const hasActionButton = await this.page.getByRole('button', { name: /Deactivate|Reactivate/i }).first().isVisible().catch(() => false);
-            const hasActionText = await this.page.getByText(/Deactivate|Reactivate/i).first().isVisible().catch(() => false);
-            const hasTableVisible = await this.userTable.isVisible().catch(() => false);
-
-            if (hasRows || hasSummary || hasNoResults || hasActionButton || hasActionText || hasTableVisible) {
-                return;
-            }
-
-            await this.page.waitForTimeout(500);
-        }
+        await expectAnyVisible([this.userTable, this.usersSummary, this.noResultsMessage], timeout);
     }
 
-    /** Same polling approach as waitForListContent(), but for the Create/Edit User form having actually rendered. */
+    /** Waits for the Create/Edit User form to have actually rendered; throws if it never does. */
     async waitForCreateUserFormContent(timeout = 20000) {
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const headingVisible = await this.createUserFormHeading.isVisible().catch(() => false);
-            const editHeadingVisible = await this.editUserFormHeading.isVisible().catch(() => false);
-            const firstNameVisible = await this.firstNameInput.isVisible().catch(() => false);
-            const roleVisible = await this.roleCombobox.isVisible().catch(() => false);
-            const submitVisible = await this.formSubmitButton.isVisible().catch(() => false);
-
-            if (((headingVisible || editHeadingVisible) && submitVisible) || (firstNameVisible && roleVisible)) {
-                return;
-            }
-
-            await this.page.waitForTimeout(400);
-        }
+        await expectAnyVisible([this.firstNameInput, this.formSubmitButton], timeout);
     }
 
     /**
@@ -135,15 +113,6 @@ export class UserManagementPage {
         await option.waitFor({ state: 'visible', timeout: 10000 });
         await option.click();
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getSearchInput() { return this.searchInput; }
-    getUserTable() { return this.userTable; }
-    getUsersSummary() { return this.usersSummary; }
-    getAddUserButton() { return this.addUserButton; }
-    getNoResultsMessage() { return this.noResultsMessage; }
-    getPaginationNext() { return this.paginationNext; }
-    getPaginationPrev() { return this.paginationPrev; }
 
     getTableRows() {
         return this.page.locator('table tbody tr, [role="row"]');
@@ -164,73 +133,16 @@ export class UserManagementPage {
         return this.page.getByRole('combobox');
     }
 
-    getCreateUserFormHeading() { return this.createUserFormHeading; }
-    getEditUserFormHeading() { return this.editUserFormHeading; }
-    getEditUserFormSubtitle() { return this.editUserFormSubtitle; }
-    getRoleCombobox() { return this.roleCombobox; }
-    getFirstNameInput() { return this.firstNameInput; }
-    getLastNameInput() { return this.lastNameInput; }
-    getEmailInput() { return this.emailInput; }
-    getUsernameInput() { return this.usernameInput; }
-    getAssignHotelInput() { return this.assignHotelInput; }
-    getAssignHotelsByCountryCombobox() { return this.assignHotelsByCountryCombobox; }
-    getRemoveHotelInput() { return this.removeHotelInput; }
-    getFormCancelButton() { return this.formCancelButton; }
-    getFormCreateUserButton() { return this.formCreateUserButton; }
-    getFormSaveChangesButton() { return this.formSaveChangesButton; }
-    getFormSubmitButton() { return this.formSubmitButton; }
-    getBasicInformationHeading() { return this.basicInformationHeading; }
-    getHotelAccessHeading() { return this.hotelAccessHeading; }
-    getModuleAccessHeading() { return this.moduleAccessHeading; }
-    getUsernameReadonlyHint() { return this.usernameReadonlyHint; }
-
-    getRowByText(text: string) {
-        const safe = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return this.page.locator('table tbody tr').filter({ has: this.page.getByText(new RegExp(safe, 'i')) }).first();
-    }
-
-    getRowDeactivateButton(row: Locator) {
-        return row.getByRole('button', { name: /^Deactivate$/i });
-    }
-
-    getRowReactivateButton(row: Locator) {
-        return row.getByRole('button', { name: /^Reactivate$/i });
-    }
-
     // ==================== DEACTIVATE / REACTIVATE MODAL ====================
-    // Same Radix dialog component as Manage Hotels / Resellers / White Labels, with one
-    // difference confirmed live 2026-07-24: the Deactivate dialog has a required reason
-    // combobox, but the Reactivate dialog does NOT — it's just Cancel / Confirm Reactivation / Close.
-    getDialog() {
-        return this.page.getByRole('dialog');
-    }
-
-    getDeactivateDialogHeading() {
-        return this.getDialog().getByRole('heading', { name: /Deactivate User/i });
-    }
-
-    getReactivateDialogHeading() {
-        return this.getDialog().getByRole('heading', { name: /Reactivate User/i });
-    }
-
-    /** Reason dropdown inside the Deactivate dialog — Reactivate has no equivalent (see block comment above). */
-    getDeactivateReasonCombobox() {
-        return this.getDialog().getByRole('combobox');
-    }
-
-    /** Submits the Deactivate dialog — a no-op click (dialog stays open) if no reason is selected yet. */
-    getConfirmDeactivationButton() {
-        return this.getDialog().getByRole('button', { name: /Confirm Deactivation/i });
-    }
-
-    /** Submits the Reactivate dialog directly — no reason step to complete first. */
-    getConfirmReactivationButton() {
-        return this.getDialog().getByRole('button', { name: /Confirm Reactivation/i });
-    }
-
-    getDialogCancelButton() {
-        return this.getDialog().getByRole('button', { name: /^Cancel$/i });
-    }
+    // getDialog(), getDeactivate/ReactivateDialogHeading(), getDeactivateReasonCombobox(),
+    // getConfirmDeactivation/ReactivationButton(), getDialogCancel/CloseButton(), getRowByText(),
+    // and getRowDeactivate/ReactivateButton() are inherited from ListPageBase — same Radix dialog
+    // component as Manage Hotels / Resellers / White Labels, with one difference confirmed live
+    // 2026-07-24: the Deactivate dialog has a required reason combobox, but the Reactivate
+    // dialog does NOT (just Cancel / Confirm Reactivation / Close) — which is why this class
+    // extends the plain ListPageBase rather than ReasonModalListPageBase and keeps its own
+    // deactivateWithReason()/confirmReactivation() below instead of the generic
+    // select(Any)ReasonAndConfirm() the other three list pages share.
 
     /** Full Deactivate flow: open the reason dropdown, pick the given reason by label, confirm. */
     async deactivateWithReason(reason: string) {
@@ -238,13 +150,15 @@ export class UserManagementPage {
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
         await this.page.getByRole('option', { name: reason }).first().click();
         await this.getConfirmDeactivationButton().click();
-        await this.page.waitForTimeout(1200);
+        await this.getDialog().waitFor({ state: 'hidden', timeout: 15000 });
     }
 
     /** Full Reactivate flow — just a confirm click, no reason step (unlike Deactivate). */
     async confirmReactivation() {
         await this.getConfirmReactivationButton().click();
-        await this.page.waitForTimeout(1200);
+        // Dialog closing is the app's own confirmation that the action was accepted; if it stays
+        // open the confirm was silently rejected, which is a real failure worth throwing on.
+        await this.getDialog().waitFor({ state: 'hidden', timeout: 15000 });
     }
 
     /** One of the Create/Edit form's per-module access checkboxes (e.g. "Create Hotel", "Manage Reseller"), found by its adjacent label text. */

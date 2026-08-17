@@ -26,7 +26,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
+                await expect(loginPage.usernameRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -42,7 +42,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify "Password must be at least 6 characters" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -58,7 +58,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(loginPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -72,9 +72,9 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify all three inline errors are shown', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
-                await expect(loginPage.getPropertyCodeRequiredError()).toBeVisible();
+                await expect(loginPage.usernameRequiredError).toBeVisible();
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
+                await expect(loginPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -91,7 +91,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify minimum-length error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -122,7 +122,7 @@ test.describe('Hotel Login Page', () => {
             await step('Verify login fails safely and critical controls remain visible', async () => {
                 const shown = await waitForToastMessage(page, /Login Failed/i);
                 expect(shown).toBeTruthy();
-                await expect(loginPage.getSignInButton()).toBeVisible();
+                await expect(loginPage.signInButton).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -135,7 +135,7 @@ test.describe('Hotel Login Page', () => {
             const longUsername = 'a'.repeat(250);
             await step('Fill a 250-character username and submit with valid password/property code', async () => {
                 await loginPage.fillUsername(longUsername);
-                const stored = await loginPage.getUsernameInput().inputValue();
+                const stored = await loginPage.usernameInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
                 await loginPage.fillPassword(ADMIN_PASSWORD);
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
@@ -158,7 +158,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.fillPassword(specialPassword);
             });
             await step('Verify exact password string is retained in input value', async () => {
-                await expect(loginPage.getPasswordInput()).toHaveValue(specialPassword);
+                await expect(loginPage.passwordInput).toHaveValue(specialPassword);
             });
         });
 
@@ -171,7 +171,7 @@ test.describe('Hotel Login Page', () => {
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
             });
             await step('Verify the value is stored correctly', async () => {
-                await expect(loginPage.getPropertyCodeInput()).toHaveValue(ADMIN_PROPERTY_CODE);
+                await expect(loginPage.propertyCodeInput).toHaveValue(ADMIN_PROPERTY_CODE);
             });
         });
 
@@ -221,13 +221,13 @@ test.describe('Hotel Login Page', () => {
         test('TC_NO_0508: Verify validation errors clear when the user starts typing in the field', async ({ loginPage }) => {
             await step('Submit the empty form to trigger the Username required error', async () => {
                 await loginPage.clickSignIn();
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
+                await expect(loginPage.usernameRequiredError).toBeVisible();
             });
             await step('Start typing in the Username field', async () => {
-                await loginPage.getUsernameInput().type('a', { delay: 50 });
+                await loginPage.usernameInput.type('a', { delay: 50 });
             });
             await step('Verify the Username required error is no longer shown', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeHidden();
+                await expect(loginPage.usernameRequiredError).toBeHidden();
             });
         });
 
@@ -239,12 +239,12 @@ test.describe('Hotel Login Page', () => {
             const longPassword = 'Aa1!'.repeat(60);
             await step('Fill a very long password and verify the field accepts input safely', async () => {
                 await loginPage.fillPassword(longPassword);
-                const stored = await loginPage.getPasswordInput().inputValue();
+                const stored = await loginPage.passwordInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
             });
             await step('Verify critical controls remain visible', async () => {
-                await expect(loginPage.getUsernameInput()).toBeVisible();
-                await expect(loginPage.getSignInButton()).toBeVisible();
+                await expect(loginPage.usernameInput).toBeVisible();
+                await expect(loginPage.signInButton).toBeVisible();
             });
         });
 
@@ -276,7 +276,7 @@ test.describe('Hotel Login Page', () => {
                 const shown = await waitForToastMessage(page, /Login Failed/i);
                 expect(shown).toBeTruthy();
                 await expect(page).toHaveURL(/\/login/);
-                await expect(loginPage.getPropertyCodeInput()).toBeVisible();
+                await expect(loginPage.propertyCodeInput).toBeVisible();
             });
         });
     });

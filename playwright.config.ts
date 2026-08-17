@@ -25,6 +25,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 // that bypass the wrapper (single process, so no fragmentation risk).
 // require() (not import) because scripts/run-id.js is plain JS outside this
 // project's TS "include" list — see scripts/run-id.js for the actual scheme.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- deliberate: see comment above
 const { computeRunId } = require('./scripts/run-id');
 
 const runId: string = process.env.PW_RUN_ID || computeRunId(path.resolve(__dirname, 'test-results'));
@@ -119,6 +120,13 @@ export default defineConfig({
     // ==================== BROWSER PROJECTS ====================
     // SELENIUM EQUIVALENT: <browsers> section in TestNG.xml
     projects: [
+        // No "setup" project dependency here anymore. A prior design logged in once at the start
+        // of a run and shared that one session's cookies across every worker/test via a file in
+        // playwright/.auth/ — removed 2026-08-17 after live testing showed this app's backend
+        // rejects a token that's already been presented by another browser context, which made
+        // every test after the first one to touch the shared file fail (see CLAUDE.md's "Browser
+        // Context & Storage State" section for the full finding). Auto-login fixtures now each
+        // do their own real, independent login per test instead.
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },

@@ -1,4 +1,7 @@
-import { test, expect } from '../shared/fixtures';
+import { test } from '../shared/fixtures';
+import { standardNavigationAssertions } from '../shared/standard-navigation';
+
+const nav = standardNavigationAssertions(/\/backoffice\/manage-resellers/);
 
 test.describe('Manage Reseller Page', () => {
 
@@ -9,8 +12,7 @@ test.describe('Manage Reseller - Navigation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0384: Verify dashboard menu navigates to Manage Reseller page', async ({ page, manageResellerPage }) => {
-        await expect(page).toHaveURL(/\/backoffice\/manage-resellers/);
-        await expect(manageResellerPage.getPageHeading()).toBeVisible();
+        await nav.assertNavigated(page, manageResellerPage);
     });
 
     // ========== TC_NO_0385 =====================
@@ -18,10 +20,8 @@ test.describe('Manage Reseller - Navigation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0385: Verify browser back and forward keep route stable for Manage Reseller', async ({ page, manageResellerPage }) => {
-        await page.goBack();
-        await expect(page).toHaveURL(/\/backoffice\//);
-        await page.goForward();
-        await expect(page).toHaveURL(/\/backoffice\/manage-resellers/);
+        void manageResellerPage;
+        await nav.assertBackForwardStable(page);
     });
 
     // ========== TC_NO_0386 =====================
@@ -29,9 +29,7 @@ test.describe('Manage Reseller - Navigation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0386: Verify refresh keeps authenticated user on Manage Reseller page', async ({ page, manageResellerPage }) => {
-        await page.reload();
-        await expect(page).toHaveURL(/\/backoffice\/manage-resellers/);
-        await expect(manageResellerPage.getPageHeading()).toBeVisible();
+        await nav.assertRefreshStable(page, manageResellerPage);
     });
 });
 

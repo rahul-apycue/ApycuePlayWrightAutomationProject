@@ -1,4 +1,5 @@
 import { test, expect } from '../shared/fixtures';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('View Hotel Page', () => {
 
@@ -9,16 +10,11 @@ test.describe('View Hotel - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0403: Verify whitespace-only search is handled safely on View Hotel page', async ({ page, viewHotelPage }) => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(viewHotelPage.searchInput).toBeVisible();
 
-        await viewHotelPage.getSearchInput().fill('     ');
-        await page.waitForTimeout(900);
+        await viewHotelPage.searchInput.fill('     ');
         await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        await expect(viewHotelPage.getPageHeading()).toBeVisible();
+        await expectStillVisibleAfterSettle(viewHotelPage.pageHeading);
     });
 
     // ========== TC_NO_0404 =====================
@@ -26,15 +22,11 @@ test.describe('View Hotel - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0404: Verify special-character search input is handled safely on View Hotel page', async ({ page, viewHotelPage }) => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(viewHotelPage.searchInput).toBeVisible();
 
         await viewHotelPage.searchHotel('<script>alert(1)</script>');
         await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        await expect(viewHotelPage.getPageHeading()).toBeVisible();
+        await expect(viewHotelPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0405 =====================
@@ -42,19 +34,15 @@ test.describe('View Hotel - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0405: Verify clearing search keeps list area stable on View Hotel page', async ({ viewHotelPage }) => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(viewHotelPage.searchInput).toBeVisible();
 
         await viewHotelPage.searchHotel('hotel');
         await viewHotelPage.clearSearch();
-        await expect(viewHotelPage.getSearchInput()).toHaveValue('');
+        await expect(viewHotelPage.searchInput).toHaveValue('');
 
-        const hasList = await viewHotelPage.getHotelList().isVisible().catch(() => false);
-        const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-        const hasSummary = await viewHotelPage.getSummaryText().isVisible().catch(() => false);
+        const hasList = await viewHotelPage.hotelList.isVisible().catch(() => false);
+        const hasNoResults = await viewHotelPage.noResultsMessage.isVisible().catch(() => false);
+        const hasSummary = await viewHotelPage.summaryText.isVisible().catch(() => false);
         expect(hasList || hasNoResults || hasSummary).toBeTruthy();
     });
 

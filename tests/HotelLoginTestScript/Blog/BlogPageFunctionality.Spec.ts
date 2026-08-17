@@ -1,6 +1,7 @@
 import path from 'path';
 import { test, expect } from '../shared/fixtures';
 import { step } from '../../shared/step-logger';
+import { waitForMutationToSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('Hotel Blog Page', () => {
 
@@ -39,7 +40,6 @@ test.describe('Hotel Blog Page', () => {
 
                 await step('Search using a fragment of one post title', async () => {
                     await blogPostsPage.searchPosts(uniqueFragment);
-                    await page.waitForTimeout(1000);
                 });
                 await step('Verify only matching post(s) remain visible', async () => {
                     const filtered = await blogPostsPage.getPostTitles();
@@ -50,7 +50,6 @@ test.describe('Hotel Blog Page', () => {
                 });
                 await step('Clear the search and verify the full list returns', async () => {
                     await blogPostsPage.clearPostSearch();
-                    await page.waitForTimeout(1000);
                     const restored = await blogPostsPage.getPostTitles();
                     expect(restored.length).toBe(titles.length);
                 });
@@ -170,7 +169,7 @@ test.describe('Hotel Blog Page', () => {
 
                 await step('Toggle the Feature star and reload', async () => {
                     await blogPostsPage.togglePostFeature(target!);
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                     await page.reload();
                     await blogPostsPage.waitForLoaded();
                     await blogPostsPage.openPostsTab();
@@ -181,7 +180,7 @@ test.describe('Hotel Blog Page', () => {
                 });
                 await step('Restore: toggle it back to its original state', async () => {
                     await blogPostsPage.togglePostFeature(target!);
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                     await page.reload();
                     await blogPostsPage.waitForLoaded();
                     await blogPostsPage.openPostsTab();
@@ -282,7 +281,7 @@ test.describe('Hotel Blog Page', () => {
                     await blogPostsPage.selectEditorCategory(categoryName);
                     await blogPostsPage.selectEditorAuthor(authorName);
                     await blogPostsPage.saveEditorChanges();
-                    await page.waitForTimeout(1500);
+                    await waitForMutationToSettle(page, 1500);
                 });
 
                 await step('Identify the generated post by diffing against the pre-creation list', async () => {
@@ -323,7 +322,7 @@ test.describe('Hotel Blog Page', () => {
                     await blogPostsPage.selectEditorCategory(originalCategory);
                     await blogPostsPage.selectEditorAuthor(originalAuthor);
                     await blogPostsPage.saveEditorChanges();
-                    await page.waitForTimeout(1500);
+                    await waitForMutationToSettle(page, 1500);
 
                     await blogPostsPage.goto();
                     await blogPostsPage.openPostsTab();
@@ -573,9 +572,7 @@ test.describe('Hotel Blog Page', () => {
                 });
 
                 await step('Verify the Avatar column shows a real uploaded image, not a placeholder', async () => {
-                    const avatarSrc = await blogAuthorsPage.getAuthorAvatarImage(name).getAttribute('src');
-                    expect(avatarSrc, 'Avatar <img> should have a real src after upload+save').toBeTruthy();
-                    expect(avatarSrc).toMatch(/^data:image\/|^https?:\/\/|^blob:/i);
+                    await expect(blogAuthorsPage.getAuthorAvatarImage(name)).toHaveAttribute('src', /^data:image\/|^https?:\/\/|^blob:/i);
                 });
 
                 await step('Clean up', async () => {
@@ -600,7 +597,7 @@ test.describe('Hotel Blog Page', () => {
                 await step('Toggle and Save', async () => {
                     await blogAutomationPage.toggleAutomation();
                     await blogAutomationPage.saveAutomationSettings();
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                 });
                 await step('Verify the new state persists after reload', async () => {
                     await page.reload();
@@ -611,7 +608,7 @@ test.describe('Hotel Blog Page', () => {
                 await step('Restore: toggle back to the original state and Save', async () => {
                     await blogAutomationPage.toggleAutomation();
                     await blogAutomationPage.saveAutomationSettings();
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                     await page.reload();
                     await blogAutomationPage.waitForLoaded();
                     await blogAutomationPage.openAutomationTab();
@@ -633,7 +630,7 @@ test.describe('Hotel Blog Page', () => {
                 expect(await blogAutomationPage.isAutomationEnabled()).toBe(!wasEnabled);
 
                 await blogAutomationPage.resetAutomationSettings();
-                await page.waitForTimeout(500);
+                await waitForMutationToSettle(page, 500);
                 expect(await blogAutomationPage.isAutomationEnabled()).toBe(wasEnabled);
             });
 
@@ -663,7 +660,7 @@ test.describe('Hotel Blog Page', () => {
                     await blogAutomationPage.getPublishTimeInput().fill('14:30');
                     await blogAutomationPage.getSaveAsDraftRadio().check();
                     await blogAutomationPage.saveAutomationSettings();
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                 });
 
                 await step('Verify every field persists after reload', async () => {
@@ -683,7 +680,7 @@ test.describe('Hotel Blog Page', () => {
                         await blogAutomationPage.toggleAutomation();
                     }
                     await blogAutomationPage.saveAutomationSettings();
-                    await page.waitForTimeout(1000);
+                    await waitForMutationToSettle(page);
                     await page.reload();
                     await blogAutomationPage.waitForLoaded();
                     await blogAutomationPage.openAutomationTab();

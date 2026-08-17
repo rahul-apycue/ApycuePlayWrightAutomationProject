@@ -10,7 +10,7 @@ test.describe('User Management - Navigation Tests', () => {
     // =========================================
     test('TC_NO_0361: Verify dashboard User Management menu navigates to /backoffice/users', async ({ page, userManagementPage }) => {
         await expect(page).toHaveURL(/\/backoffice\/users/);
-        await expect(userManagementPage.getPageHeading()).toBeVisible();
+        await expect(userManagementPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0362 =====================
@@ -33,7 +33,7 @@ test.describe('User Management - Navigation Tests', () => {
         await page.goBack();
         await page.goForward();
         await expect(page).toHaveURL(/\/backoffice\/users/);
-        await expect(userManagementPage.getPageHeading()).toBeVisible();
+        await expect(userManagementPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0364 =====================
@@ -43,7 +43,7 @@ test.describe('User Management - Navigation Tests', () => {
     test('TC_NO_0364: Verify refresh keeps user on User Management page', async ({ page, userManagementPage }) => {
         await page.reload();
         await expect(page).toHaveURL(/\/backoffice\/users/);
-        await expect(userManagementPage.getPageHeading()).toBeVisible();
+        await expect(userManagementPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0365 =====================
@@ -53,7 +53,7 @@ test.describe('User Management - Navigation Tests', () => {
     test('TC_NO_0365: Verify direct /backoffice/users route is accessible for authenticated admin', async ({ page, userManagementPage }) => {
         await page.goto('/backoffice/users');
         await expect(page).toHaveURL(/\/backoffice\/users/);
-        await expect(userManagementPage.getPageHeading()).toBeVisible();
+        await expect(userManagementPage.pageHeading).toBeVisible();
     });
 });
 

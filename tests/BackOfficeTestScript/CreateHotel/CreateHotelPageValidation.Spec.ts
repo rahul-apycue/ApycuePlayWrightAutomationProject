@@ -34,7 +34,6 @@ test.describe('Create Hotel - Validation Tests', () => {
 
         await ctx.hotelOnboarding.getHotelNameInput().fill('A');
         await ctx.hotelOnboarding.getCityInput().click();
-        await page.waitForTimeout(300);
 
         await ctx.hotelOnboarding.getHotelNameInput().fill('AB');
         await expect(ctx.hotelOnboarding.getHotelNameInput()).toHaveValue('AB');
@@ -118,8 +117,12 @@ test.describe('Create Hotel - Validation Tests', () => {
         await ctx.hotelOnboarding.getCityInput().fill(createHotelData.city);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
-        if (await ctx.hotelOnboarding.getStateInput().isVisible().catch(() => false)) {
+        // TODO(verify-live): confirm whether State/Province renders for every Country choice, or
+        // only some — if it's unconditional, drop this branch and assert it directly.
+        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch, not a hedge; both paths assert below
+        if (await ctx.hotelOnboarding.getStateInput().isVisible()) {
             await ctx.hotelOnboarding.getStateInput().clear();
+            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
             await expect(ctx.hotelOnboarding.getStateInput()).toHaveValue('');
         }
 
@@ -145,8 +148,7 @@ test.describe('Create Hotel - Validation Tests', () => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.hotelOnboarding.getWhatsappInput().fill('abcdxyz');
-        const invalidStored = await ctx.hotelOnboarding.getWhatsappInput().inputValue();
-        expect(invalidStored).not.toBe('abcdxyz');
+        await expect(ctx.hotelOnboarding.getWhatsappInput()).not.toHaveValue('abcdxyz');
 
         await ctx.hotelOnboarding.getWhatsappInput().fill(createHotelData.whatsapp);
         const actual = await ctx.hotelOnboarding.getWhatsappInput().inputValue();
@@ -204,22 +206,23 @@ test.describe('Create Hotel - Validation Tests', () => {
         const ctx = buildCreateHotelContext(page);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
+        // TODO(verify-live): confirm which of these two variants (free-text combobox vs native
+        // select) this build actually renders, then delete the branch this test doesn't need.
         const timezoneTextbox = page.getByLabel(/Timezone/i).first();
-        if (await timezoneTextbox.isVisible().catch(() => false)) {
-            const initial = await timezoneTextbox.inputValue().catch(() => '');
+        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch; both paths assert below
+        if (await timezoneTextbox.isVisible()) {
+            const initial = (await timezoneTextbox.inputValue()).trim();
+            // eslint-disable-next-line playwright/no-conditional-in-test -- avoids re-selecting when a default is already pre-filled; the assertion after this block always runs
             if (!initial) {
                 await timezoneTextbox.click();
                 const option = page.getByRole('option', { name: /Asia\/Kolkata|IST/i }).first();
-                if (await option.isVisible().catch(() => false)) {
-                    await option.click();
-                } else {
-                    await page.keyboard.press('ArrowDown');
-                    await page.keyboard.press('Enter');
-                }
+                await option.click();
             }
+            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
             await expect(timezoneTextbox).toHaveValue(/Asia\/Kolkata|IST/i);
         } else {
             await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getTimezoneSelect(), 'Asia/Kolkata');
+            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
             await expect(ctx.hotelOnboarding.getTimezoneSelect()).toContainText(/Asia\/Kolkata|IST/i);
         }
     });
@@ -245,9 +248,7 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.searchTenant('zzzz_non_existent_tenant_999');
-        const hasNoResultsMessage = await ctx.createHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-        const selectCount = await ctx.createHotelPage.getSearchResults().count().catch(() => 0);
-        expect(hasNoResultsMessage || selectCount === 0).toBeTruthy();
+        await expect(ctx.createHotelPage.getSearchResults()).toHaveCount(0);
     });
 
     // ========== TC_NO_0671 =====================
@@ -312,12 +313,19 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
 
+        // TODO(verify-live): confirm whether whitespace-only is trimmed and treated as empty
+        // (button stays disabled) or accepted as a literal query (button enables and a search
+        // fires) — then replace this branch with the single real assertion.
         await ctx.hotelGoogleSearch.getSearchInput().fill('     ');
-        const enabledForWhitespace = await ctx.hotelGoogleSearch.getSearchButton().isEnabled().catch(() => false);
-        if (enabledForWhitespace) {
+        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch pending live verification (see TODO)
+        if (await ctx.hotelGoogleSearch.getSearchButton().isEnabled()) {
             await ctx.hotelGoogleSearch.getSearchButton().click();
+            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch pending live verification; see TODO above
+            await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
+        } else {
+            // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
+            await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         }
-        await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 });
@@ -352,7 +360,6 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Validation Tests', () =
     test('TC_NO_0676: Verify whitespace-only search is handled without crashing', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.getSearchInput().fill('     ');
-        await hotelSearchPage.getSearchInput().page().waitForTimeout(2000);
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
         await expect(page).toHaveURL(/\/backoffice\//);
     });
@@ -392,9 +399,10 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Validation Tests', () =
     test('TC_NO_0679: Verify numeric-only search input works correctly', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('12345');
-        const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
-        const hasNoResults = await hotelSearchPage.getNoResultsMessage().isVisible().catch(() => false);
-        expect(hasResults || hasNoResults).toBeTruthy();
+        // A genuine either/or depending on whether any hotel code contains "12345".
+        await expect(
+            hotelSearchPage.getSearchResults().first().or(hotelSearchPage.getNoResultsMessage()).first(),
+        ).toBeVisible();
     });
 });
 

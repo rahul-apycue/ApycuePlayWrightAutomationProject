@@ -33,7 +33,6 @@ test.describe('Create Hotel - Navigation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0637: Verify Back / Back-to-Search button returns to the previous step', async ({ page }) => {
-        const ctx = buildCreateHotelContext(page);
         const appBackButton = page.getByRole('button', { name: 'arrow_back' }).first();
         await expect(appBackButton).toBeVisible();
         await appBackButton.click();
@@ -113,7 +112,7 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Navigation Tests', () =
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.clickBackButton();
         await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-        await expect(ctx.loginChoicePage.getPageHeading()).toBeVisible();
+        await expect(ctx.loginChoicePage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0641 =====================

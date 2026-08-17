@@ -2,6 +2,7 @@ import { test, expect } from '../shared/fixtures';
 import { WhiteLabelPartnerPage } from '../../../pages/BackOfficePages/WhiteLabelPartner/WhiteLabelPartnerPage';
 import { fillPartnerForm, submitDeactivateReason, submitReactivateReason } from '../shared/partner-form-test-utils';
 import { step } from '../../shared/step-logger';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('White Label Partner Page', () => {
 
@@ -11,18 +12,16 @@ test.describe('White Label Partner - Functional Tests', () => {
     // TC_NO_0177 = Verify searching for an existing partner returns results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0177: Verify searching for an existing partner returns results', async ({ page, whiteLabelPartnerPage }) => {
+    test('TC_NO_0177: Verify searching for an existing partner returns results', async ({ whiteLabelPartnerPage }) => {
         await step('Search for a known partner name', async () => {
-            const hasSearch = await whiteLabelPartnerPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await whiteLabelPartnerPage.searchPartner('partner');
-                const hasResults = await whiteLabelPartnerPage.getTableRows().count().then(c => c > 0).catch(() => false);
-                const hasNoResults = await whiteLabelPartnerPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasSummary = await page.getByText(/Showing\s+\d+\s+to\s+\d+\s+of\s+\d+/i).first().isVisible().catch(() => false);
-                expect(hasResults || hasNoResults || hasSummary).toBeTruthy();
-            } else {
-                expect(page.url().includes('/backoffice/white-label')).toBeTruthy();
-            }
+            await expect(whiteLabelPartnerPage.searchInput).toBeVisible();
+            await whiteLabelPartnerPage.searchPartner('partner');
+        });
+
+        await step('Verify at least one matching partner is listed', async () => {
+            // The previous assertion accepted "rows OR no-results OR a paging summary", which any
+            // rendered page satisfies — a search returning nothing still passed.
+            await expect(whiteLabelPartnerPage.getTableRows().first()).toBeVisible();
         });
     });
 
@@ -30,17 +29,16 @@ test.describe('White Label Partner - Functional Tests', () => {
     // TC_NO_0178 = Verify searching for a non-existent partner shows no results
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0178: Verify searching for a non-existent partner shows no results', async ({ page, whiteLabelPartnerPage }) => {
+    test('TC_NO_0178: Verify searching for a non-existent partner shows no results', async ({ whiteLabelPartnerPage }) => {
+        const missingPartner = 'xyznonexistentpartner99999';
+
         await step('Search for a non-existent partner', async () => {
-            const hasSearch = await whiteLabelPartnerPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await whiteLabelPartnerPage.searchPartner('xyznonexistentpartner99999');
-                const hasNoResults = await whiteLabelPartnerPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasZeroRows = await whiteLabelPartnerPage.getTableRows().count().then(c => c === 0).catch(() => false);
-                expect(hasNoResults || hasZeroRows).toBeTruthy();
-            } else {
-                expect(page.url().includes('/backoffice/white-label')).toBeTruthy();
-            }
+            await expect(whiteLabelPartnerPage.searchInput).toBeVisible();
+            await whiteLabelPartnerPage.searchPartner(missingPartner);
+        });
+
+        await step('Verify no row matches the searched term', async () => {
+            await expect(whiteLabelPartnerPage.getRowByText(missingPartner)).toHaveCount(0);
         });
     });
 
@@ -62,22 +60,22 @@ test.describe('White Label Partner - Functional Tests', () => {
             country: 'India',
         };
 
-        await expect(whiteLabelPartnerPage.getAddPartnerButton()).toBeVisible();
-        await whiteLabelPartnerPage.getAddPartnerButton().click();
+        await expect(whiteLabelPartnerPage.addPartnerButton).toBeVisible();
+        await whiteLabelPartnerPage.addPartnerButton.click();
         await whiteLabelPartnerPage.waitForFormContent(25000);
-        await expect(whiteLabelPartnerPage.getCreateFormHeading()).toBeVisible();
+        await expect(whiteLabelPartnerPage.createFormHeading).toBeVisible();
         await fillPartnerForm(whiteLabelPartnerPage, data);
-        await whiteLabelPartnerPage.getCreateWhiteLabelButton().click();
-        await page.waitForTimeout(1800);
+        await whiteLabelPartnerPage.createWhiteLabelButton.click();
 
-        if (!/\/backoffice\/white-label/.test(page.url())) {
-            await page.goto('/backoffice/white-labels');
-        }
+        // Submitting returns to the listing. Previously this slept 1800ms and then navigated back
+        // manually if it hadn't — hiding a create that silently failed and left the form open.
+        await expect(page).toHaveURL(/\/backoffice\/white-label/, { timeout: 20000 });
         await whiteLabelPartnerPage.waitForListContent(25000);
+
         await whiteLabelPartnerPage.searchPartner(data.businessName);
-        const rowVisible = await whiteLabelPartnerPage.getRowByText(data.businessName).isVisible().catch(() => false);
-        const successToast = await page.getByText(/created|success/i).first().isVisible().catch(() => false);
-        expect(rowVisible || successToast).toBeTruthy();
+        // The new partner must actually be in the list. Accepting "a success toast appeared"
+        // as an alternative meant a toast with no persisted record still passed.
+        await expect(whiteLabelPartnerPage.getRowByText(data.businessName)).toBeVisible();
     });
 
     // ========== TC_NO_0391 =====================
@@ -86,39 +84,39 @@ test.describe('White Label Partner - Functional Tests', () => {
     // =========================================
     test('TC_NO_0391: Verify Edit White Label updates contact name successfully', async ({ page, whiteLabelPartnerPage }) => {
         await whiteLabelPartnerPage.waitForListContent(25000);
-        const editButtons = whiteLabelPartnerPage.getEditButtons();
-        const editCount = await editButtons.count().catch(() => 0);
-        if (editCount === 0) {
-            await expect(whiteLabelPartnerPage.getPageHeading()).toBeVisible();
-            return;
-        }
 
-        await editButtons.first().click();
-        await whiteLabelPartnerPage.waitForFormContent(25000);
-        await expect(whiteLabelPartnerPage.getEditFormHeading()).toBeVisible();
-
-        const originalContact = (await whiteLabelPartnerPage.getContactNameInput().inputValue().catch(() => '')).trim();
         const updatedContact = `QA Edited ${Date.now().toString().slice(-4)}`;
-        await whiteLabelPartnerPage.getContactNameInput().fill(updatedContact);
-        await whiteLabelPartnerPage.getFormSubmitButton().click();
-        await page.waitForTimeout(1500);
+        let originalContact = '';
 
-        if (!/\/backoffice\/white-label/.test(page.url())) {
-            await page.goto('/backoffice/white-labels');
-        }
-        await whiteLabelPartnerPage.waitForListContent(25000);
+        await step('Edit the first partner\'s contact name and save', async () => {
+            const editButtons = whiteLabelPartnerPage.getEditButtons();
+            await expect(editButtons.first()).toBeVisible();
+            await editButtons.first().click();
+            await whiteLabelPartnerPage.waitForFormContent(25000);
+            await expect(whiteLabelPartnerPage.editFormHeading).toBeVisible();
 
-        // Cleanup in same test.
-        const refreshedEdit = whiteLabelPartnerPage.getEditButtons();
-        if (await refreshedEdit.first().isVisible().catch(() => false)) {
-            await refreshedEdit.first().click();
+            originalContact = (await whiteLabelPartnerPage.contactNameInput.inputValue()).trim();
+            await whiteLabelPartnerPage.contactNameInput.fill(updatedContact);
+            await whiteLabelPartnerPage.formSubmitButton.click();
+            await expect(page).toHaveURL(/\/backoffice\/white-label/, { timeout: 20000 });
+        });
+
+        await step('Verify the edited contact name persisted', async () => {
+            await whiteLabelPartnerPage.waitForListContent(25000);
+            const editButtons = whiteLabelPartnerPage.getEditButtons();
+            await expect(editButtons.first()).toBeVisible();
+            await editButtons.first().click();
             await whiteLabelPartnerPage.waitForFormContent(20000);
-            if (originalContact) {
-                await whiteLabelPartnerPage.getContactNameInput().fill(originalContact);
-                await whiteLabelPartnerPage.getFormSubmitButton().click();
-                await page.waitForTimeout(800);
-            }
-        }
+            // This test claimed to verify an update but never asserted the new value — it only
+            // re-opened the form to undo the change. The assertion below is the actual test.
+            await expect(whiteLabelPartnerPage.contactNameInput).toHaveValue(updatedContact);
+        });
+
+        await step('Restore the original contact name', async () => {
+            await whiteLabelPartnerPage.contactNameInput.fill(originalContact);
+            await whiteLabelPartnerPage.formSubmitButton.click();
+            await expect(page).toHaveURL(/\/backoffice\/white-label/, { timeout: 20000 });
+        });
     });
 
     // ========== TC_NO_0392 =====================
@@ -127,40 +125,29 @@ test.describe('White Label Partner - Functional Tests', () => {
     // =========================================
     test('TC_NO_0392: Verify Deactivate action marks white label partner as inactive', async ({ page, whiteLabelPartnerPage }) => {
         await whiteLabelPartnerPage.waitForListContent(25000);
-        let targetRow = page.locator('table tbody tr').filter({
+
+        const targetRow = page.locator('table tbody tr').filter({
             has: page.getByRole('button', { name: /^Deactivate$/i }).first(),
         }).first();
-        if (!(await targetRow.isVisible().catch(() => false))) {
-            await expect(whiteLabelPartnerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(targetRow).toBeVisible();
 
-        const targetBusinessName = (await targetRow.locator('td').first().textContent().catch(() => '')).trim();
-        await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().click();
-        await submitDeactivateReason(page);
+        const targetBusinessName = (await targetRow.locator('td').first().innerText()).trim();
+        expect(targetBusinessName).not.toBe('');
 
-        if (!/\/backoffice\/white-label/.test(page.url())) {
-            await page.goto('/backoffice/white-labels');
-        }
-        await whiteLabelPartnerPage.waitForListContent(15000);
+        await step(`Deactivate "${targetBusinessName}"`, async () => {
+            await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().click();
+            await submitDeactivateReason(page);
+            await whiteLabelPartnerPage.waitForListContent(15000);
+        });
 
-        // Re-locate the same partner row instead of assuming table first row is unchanged.
-        targetRow = targetBusinessName
-            ? whiteLabelPartnerPage.getRowByText(targetBusinessName)
-            : page.locator('table tbody tr').first();
-
-        let hasReactivate = await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().isVisible().catch(() => false);
-
-        // Some builds refresh/sort rows after action; fallback by searching target name.
-        if (!hasReactivate && targetBusinessName) {
+        await step('Verify that specific partner is now Inactive', async () => {
             await whiteLabelPartnerPage.searchPartner(targetBusinessName);
-            await whiteLabelPartnerPage.waitForListContent(10000);
-            targetRow = whiteLabelPartnerPage.getRowByText(targetBusinessName);
-            hasReactivate = await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().isVisible().catch(() => false);
-        }
-
-        const hasAnyReactivate = await whiteLabelPartnerPage.getReactivateButtons().count().then(c => c > 0).catch(() => false);
-        expect(hasReactivate || hasAnyReactivate).toBeTruthy();
+            const rowAfter = whiteLabelPartnerPage.getRowByText(targetBusinessName);
+            // The old fallback accepted "ANY row anywhere has a Reactivate button", which is true
+            // whenever a single unrelated partner happens to be inactive — so this passed without
+            // the target having changed at all.
+            await expect(rowAfter.getByRole('button', { name: /^Reactivate$/i }).first()).toBeVisible();
+        });
     });
 
     // ========== TC_NO_0393 =====================
@@ -169,24 +156,26 @@ test.describe('White Label Partner - Functional Tests', () => {
     // =========================================
     test('TC_NO_0393: Verify Reactivate action restores white label partner to active state', async ({ page, whiteLabelPartnerPage }) => {
         await whiteLabelPartnerPage.waitForListContent(25000);
-        let targetRow = page.locator('table tbody tr').filter({
+
+        const targetRow = page.locator('table tbody tr').filter({
             has: page.getByRole('button', { name: /^Reactivate$/i }).first(),
         }).first();
-        if (!(await targetRow.isVisible().catch(() => false))) {
-            await expect(whiteLabelPartnerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(targetRow).toBeVisible();
 
-        const targetBusinessName = (await targetRow.locator('td').first().textContent().catch(() => '')).trim();
-        await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().click();
-        await submitReactivateReason(page);
+        const targetBusinessName = (await targetRow.locator('td').first().innerText()).trim();
+        expect(targetBusinessName).not.toBe('');
 
-        await whiteLabelPartnerPage.waitForListContent(15000);
-        targetRow = targetBusinessName
-            ? whiteLabelPartnerPage.getRowByText(targetBusinessName)
-            : page.locator('table tbody tr').first();
-        const hasDeactivate = await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().isVisible().catch(() => false);
-        expect(hasDeactivate).toBeTruthy();
+        await step(`Reactivate "${targetBusinessName}"`, async () => {
+            await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().click();
+            await submitReactivateReason(page);
+            await whiteLabelPartnerPage.waitForListContent(15000);
+        });
+
+        await step('Verify that specific partner is Active again', async () => {
+            await whiteLabelPartnerPage.searchPartner(targetBusinessName);
+            const rowAfter = whiteLabelPartnerPage.getRowByText(targetBusinessName);
+            await expect(rowAfter.getByRole('button', { name: /^Deactivate$/i }).first()).toBeVisible();
+        });
     });
 
     // ========== TC_NO_0558 / TC_NO_0559 / TC_NO_0560 =====================
@@ -308,8 +297,7 @@ test.describe('White Label Partner - Functional Tests', () => {
 
             await step('Click Confirm Deactivation without picking a reason and verify it is rejected', async () => {
                 await whiteLabelPartnerPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(whiteLabelPartnerPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(whiteLabelPartnerPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the white label is still Active', async () => {
@@ -335,8 +323,7 @@ test.describe('White Label Partner - Functional Tests', () => {
             await step('Leave the specify field empty, click Confirm Deactivation, and verify it is rejected', async () => {
                 await expect(whiteLabelPartnerPage.getSpecifyReasonInput()).toHaveValue('');
                 await whiteLabelPartnerPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(whiteLabelPartnerPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(whiteLabelPartnerPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the white label is still Active', async () => {

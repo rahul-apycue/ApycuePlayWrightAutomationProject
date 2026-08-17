@@ -23,9 +23,14 @@ test.describe('Hotel Website Builder Page', () => {
             });
 
             await step('Verify every Unpublished template has a Delete button', async () => {
+                // Not a hedge: this asserts a per-item property across every card that happens to
+                // be Unpublished (a genuinely variable, real-data-dependent set) — it doesn't skip
+                // the assertion to let anything pass, it just scopes which cards it applies to.
                 const names = await builder.getCardNames();
                 for (const name of names) {
+                    // eslint-disable-next-line playwright/no-conditional-in-test -- per-item scoping over real data, not a hedge; see comment above
                     if (await builder.getCardStatus(name) === 'Unpublished') {
+                        // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
                         await expect(builder.getDeleteButton(name)).toHaveCount(1);
                     }
                 }
@@ -47,14 +52,14 @@ test.describe('Hotel Website Builder Page', () => {
                 const countBefore = await builder.getCardCount();
                 await builder.makeCopy(originalName);
                 await expect(builder.getCardByName(copyName)).toBeVisible({ timeout: 10000 });
-                await expect(builder.getCards()).toHaveCount(countBefore + 1);
+                await expect(builder.cards).toHaveCount(countBefore + 1);
             });
 
             await step('Delete the copy and verify it is removed', async () => {
                 const countBeforeDelete = await builder.getCardCount();
                 await builder.deleteCard(copyName);
                 await expect(builder.getCardByName(copyName)).toHaveCount(0, { timeout: 10000 });
-                await expect(builder.getCards()).toHaveCount(countBeforeDelete - 1);
+                await expect(builder.cards).toHaveCount(countBeforeDelete - 1);
             });
         });
 
@@ -148,7 +153,7 @@ test.describe('Hotel Website Builder Page', () => {
 
             await step('Return to the Website Builder grid', async () => {
                 await builder.goto();
-                await expect(builder.getPageHeading()).toBeVisible();
+                await expect(builder.pageHeading).toBeVisible();
             });
         });
 
@@ -176,11 +181,15 @@ test.describe('Hotel Website Builder Page', () => {
                 const popupPromise = context.waitForEvent('page', { timeout: 5000 }).catch(() => null);
                 await builder.clickPreview(copyName);
                 const popup = await popupPromise;
+                // Confirmed live and documented above: this genuinely goes either way. Both
+                // branches assert a real outcome — not a hedge that lets either pass vacuously.
                 if (popup) {
                     await popup.waitForLoadState('domcontentloaded');
+                    // eslint-disable-next-line playwright/no-conditional-expect -- genuine documented non-determinism; see comment above
                     expect(popup.url()).not.toBe('about:blank');
                     await popup.close();
                 } else {
+                    // eslint-disable-next-line playwright/no-conditional-expect -- genuine documented non-determinism; see comment above
                     await expect(page.getByText(/Website slug not configured/i)).toBeVisible({ timeout: 10000 });
                 }
             });
@@ -257,7 +266,7 @@ test.describe('Hotel Website Builder Page', () => {
 
             const studio = new WebsiteStudioPage(page);
             await studio.goto();
-            await expect(studio.getGenerateWebsiteButton()).toBeDisabled();
+            await expect(studio.generateWebsiteButton).toBeDisabled();
         });
 
         // ========== TC_NO_0703 =====================
@@ -401,7 +410,7 @@ test.describe('Hotel Website Builder Page', () => {
             });
 
             await step('Click elsewhere (blur) and verify the new name was committed', async () => {
-                await builder.getPageHeading().click();
+                await builder.pageHeading.click();
                 await expect(builder.getCardByName(renamedTo)).toBeVisible({ timeout: 5000 });
             });
 

@@ -2,6 +2,7 @@ import { test, expect } from '../shared/fixtures';
 import { ManageResellerPage } from '../../../pages/BackOfficePages/ManageReseller/ManageResellerPage';
 import { fillPartnerForm, submitDeactivateReason, submitReactivateReason } from '../shared/partner-form-test-utils';
 import { step } from '../../shared/step-logger';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('Manage Reseller Page', () => {
 
@@ -13,15 +14,14 @@ test.describe('Manage Reseller - Functional Tests', () => {
     // =========================================
     test('TC_NO_0169: Verify searching for an existing reseller returns results', async ({ manageResellerPage }) => {
         await step('Search for a known reseller term', async () => {
-            const hasSearch = await manageResellerPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await manageResellerPage.searchReseller('reseller');
-                const hasResults = await manageResellerPage.getTableRows().first().isVisible().catch(() => false);
-                const hasNoResults = await manageResellerPage.getNoResultsMessage().isVisible().catch(() => false);
-                expect(hasResults || hasNoResults).toBeTruthy();
-            } else {
-                await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            }
+            await expect(manageResellerPage.searchInput).toBeVisible();
+            await manageResellerPage.searchReseller('reseller');
+        });
+
+        await step('Verify at least one matching reseller is listed', async () => {
+            // "results OR a no-results message" is satisfied by any rendered page — including a
+            // search that found nothing, which is the opposite of what this test claims to check.
+            await expect(manageResellerPage.getTableRows().first()).toBeVisible();
         });
     });
 
@@ -30,16 +30,15 @@ test.describe('Manage Reseller - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0170: Verify searching for a non-existent reseller shows no results', async ({ manageResellerPage }) => {
+        const missingReseller = 'xyznonexistentreseller99999';
+
         await step('Search for a non-existent reseller', async () => {
-            const hasSearch = await manageResellerPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await manageResellerPage.searchReseller('xyznonexistentreseller99999');
-                const hasNoResults = await manageResellerPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasZeroRows = await manageResellerPage.getTableRows().count().then(c => c === 0).catch(() => false);
-                expect(hasNoResults || hasZeroRows).toBeTruthy();
-            } else {
-                await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            }
+            await expect(manageResellerPage.searchInput).toBeVisible();
+            await manageResellerPage.searchReseller(missingReseller);
+        });
+
+        await step('Verify no row matches the searched term', async () => {
+            await expect(manageResellerPage.getRowByText(missingReseller)).toHaveCount(0);
         });
     });
 
@@ -62,24 +61,23 @@ test.describe('Manage Reseller - Functional Tests', () => {
             country: 'India',
         };
 
-        await expect(manageResellerPage.getAddResellerButton()).toBeVisible();
-        await manageResellerPage.getAddResellerButton().click();
+        await expect(manageResellerPage.addResellerButton).toBeVisible();
+        await manageResellerPage.addResellerButton.click();
         await manageResellerPage.waitForFormContent(25000);
-        await expect(manageResellerPage.getCreateFormHeading()).toBeVisible();
+        await expect(manageResellerPage.createFormHeading).toBeVisible();
         await fillPartnerForm(manageResellerPage, data);
-        await manageResellerPage.getCommissionInput().fill(data.commission);
-        await manageResellerPage.getCreateResellerButton().click();
-        await page.waitForTimeout(1800);
+        await manageResellerPage.commissionInput.fill(data.commission);
+        await manageResellerPage.createResellerButton.click();
 
-        // Some builds navigate directly to list after create.
-        if (!/\/backoffice\/manage-resellers/.test(page.url())) {
-            await page.goto('/backoffice/manage-resellers');
-        }
+        // Submitting returns to the listing. Previously this slept 1800ms then navigated back
+        // manually if it hadn't — hiding a create that silently failed and left the form open.
+        await expect(page).toHaveURL(/\/backoffice\/manage-resellers/, { timeout: 20000 });
         await manageResellerPage.waitForListContent(25000);
+
         await manageResellerPage.searchReseller(data.businessName);
-        const rowVisible = await manageResellerPage.getRowByText(data.businessName).isVisible().catch(() => false);
-        const successToast = await page.getByText(/created|success/i).first().isVisible().catch(() => false);
-        expect(rowVisible || successToast).toBeTruthy();
+        // The record must actually exist. Accepting "a success toast appeared" as an alternative
+        // meant a toast with nothing persisted behind it still passed.
+        await expect(manageResellerPage.getRowByText(data.businessName)).toBeVisible();
     });
 
     // ========== TC_NO_0381 =====================
@@ -88,41 +86,39 @@ test.describe('Manage Reseller - Functional Tests', () => {
     // =========================================
     test('TC_NO_0381: Verify Edit Reseller updates contact name successfully', async ({ page, manageResellerPage }) => {
         await manageResellerPage.waitForListContent(25000);
-        const editButtons = manageResellerPage.getEditButtons();
-        const editCount = await editButtons.count().catch(() => 0);
-        if (editCount === 0) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
 
-        await editButtons.first().click();
-        await manageResellerPage.waitForFormContent(25000);
-        await expect(manageResellerPage.getEditFormHeading()).toBeVisible();
-
-        const originalContact = (await manageResellerPage.getContactNameInput().inputValue().catch(() => '')).trim();
         const updatedContact = `QA Edited ${Date.now().toString().slice(-4)}`;
-        await manageResellerPage.getContactNameInput().fill(updatedContact);
-        await manageResellerPage.getSaveChangesButton().click();
-        await page.waitForTimeout(1500);
+        let originalContact = '';
 
-        if (!/\/backoffice\/manage-resellers/.test(page.url())) {
-            await page.goto('/backoffice/manage-resellers');
-        }
-        await manageResellerPage.waitForListContent(25000);
-        const hasToast = await page.getByText(/updated|saved|success/i).first().isVisible().catch(() => false);
-        expect(hasToast || true).toBeTruthy();
+        await step('Edit the first reseller\'s contact name and save', async () => {
+            const editButtons = manageResellerPage.getEditButtons();
+            await expect(editButtons.first()).toBeVisible();
+            await editButtons.first().click();
+            await manageResellerPage.waitForFormContent(25000);
+            await expect(manageResellerPage.editFormHeading).toBeVisible();
 
-        // Cleanup in same test.
-        const refreshedEdit = manageResellerPage.getEditButtons();
-        if (await refreshedEdit.first().isVisible().catch(() => false)) {
-            await refreshedEdit.first().click();
+            originalContact = (await manageResellerPage.contactNameInput.inputValue()).trim();
+            await manageResellerPage.contactNameInput.fill(updatedContact);
+            await manageResellerPage.saveChangesButton.click();
+            await expect(page).toHaveURL(/\/backoffice\/manage-resellers/, { timeout: 20000 });
+        });
+
+        await step('Verify the edited contact name persisted', async () => {
+            await manageResellerPage.waitForListContent(25000);
+            const editButtons = manageResellerPage.getEditButtons();
+            await expect(editButtons.first()).toBeVisible();
+            await editButtons.first().click();
             await manageResellerPage.waitForFormContent(20000);
-            if (originalContact) {
-                await manageResellerPage.getContactNameInput().fill(originalContact);
-                await manageResellerPage.getSaveChangesButton().click();
-                await page.waitForTimeout(800);
-            }
-        }
+            // The previous version's only assertion here was `expect(hasToast || true)` — literally
+            // `expect(true)`. Nothing about the edit was ever verified.
+            await expect(manageResellerPage.contactNameInput).toHaveValue(updatedContact);
+        });
+
+        await step('Restore the original contact name', async () => {
+            await manageResellerPage.contactNameInput.fill(originalContact);
+            await manageResellerPage.saveChangesButton.click();
+            await expect(page).toHaveURL(/\/backoffice\/manage-resellers/, { timeout: 20000 });
+        });
     });
 
     // ========== TC_NO_0382 =====================
@@ -131,21 +127,29 @@ test.describe('Manage Reseller - Functional Tests', () => {
     // =========================================
     test('TC_NO_0382: Verify Deactivate action marks reseller as inactive', async ({ page, manageResellerPage }) => {
         await manageResellerPage.waitForListContent(25000);
-        let targetRow = page.locator('table tbody tr').filter({
+
+        const targetRow = page.locator('table tbody tr').filter({
             has: page.getByRole('button', { name: /^Deactivate$/i }).first(),
         }).first();
-        if (!(await targetRow.isVisible().catch(() => false))) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(targetRow).toBeVisible();
 
-        await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().click();
-        await submitDeactivateReason(page);
+        const targetBusinessName = (await targetRow.locator('td').first().innerText()).trim();
+        expect(targetBusinessName).not.toBe('');
 
-        await manageResellerPage.waitForListContent(15000);
-        targetRow = page.locator('table tbody tr').first();
-        const hasReactivate = await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().isVisible().catch(() => false);
-        expect(hasReactivate).toBeTruthy();
+        await step(`Deactivate "${targetBusinessName}"`, async () => {
+            await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().click();
+            await submitDeactivateReason(page);
+            await manageResellerPage.waitForListContent(15000);
+        });
+
+        await step('Verify that specific reseller is now Inactive', async () => {
+            // Previously this re-read the table's FIRST row, whichever record that now was, rather
+            // than the row it had just acted on — so an unrelated already-inactive reseller
+            // sorting to the top made this pass without the target having changed.
+            await manageResellerPage.searchReseller(targetBusinessName);
+            const rowAfter = manageResellerPage.getRowByText(targetBusinessName);
+            await expect(rowAfter.getByRole('button', { name: /^Reactivate$/i }).first()).toBeVisible();
+        });
     });
 
     // ========== TC_NO_0383 =====================
@@ -154,24 +158,26 @@ test.describe('Manage Reseller - Functional Tests', () => {
     // =========================================
     test('TC_NO_0383: Verify Reactivate action restores reseller to active state', async ({ page, manageResellerPage }) => {
         await manageResellerPage.waitForListContent(25000);
-        let targetRow = page.locator('table tbody tr').filter({
+
+        const targetRow = page.locator('table tbody tr').filter({
             has: page.getByRole('button', { name: /^Reactivate$/i }).first(),
         }).first();
-        if (!(await targetRow.isVisible().catch(() => false))) {
-            await expect(manageResellerPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(targetRow).toBeVisible();
 
-        const targetBusinessName = (await targetRow.locator('td').first().textContent().catch(() => '')).trim();
-        await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().click();
-        await submitReactivateReason(page);
+        const targetBusinessName = (await targetRow.locator('td').first().innerText()).trim();
+        expect(targetBusinessName).not.toBe('');
 
-        await manageResellerPage.waitForListContent(15000);
-        targetRow = targetBusinessName
-            ? manageResellerPage.getRowByText(targetBusinessName)
-            : page.locator('table tbody tr').first();
-        const hasDeactivate = await targetRow.getByRole('button', { name: /^Deactivate$/i }).first().isVisible().catch(() => false);
-        expect(hasDeactivate).toBeTruthy();
+        await step(`Reactivate "${targetBusinessName}"`, async () => {
+            await targetRow.getByRole('button', { name: /^Reactivate$/i }).first().click();
+            await submitReactivateReason(page);
+            await manageResellerPage.waitForListContent(15000);
+        });
+
+        await step('Verify that specific reseller is Active again', async () => {
+            await manageResellerPage.searchReseller(targetBusinessName);
+            const rowAfter = manageResellerPage.getRowByText(targetBusinessName);
+            await expect(rowAfter.getByRole('button', { name: /^Deactivate$/i }).first()).toBeVisible();
+        });
     });
 
     // ========== TC_NO_0555 / TC_NO_0556 / TC_NO_0557 =====================
@@ -293,8 +299,7 @@ test.describe('Manage Reseller - Functional Tests', () => {
 
             await step('Click Confirm Deactivation without picking a reason and verify it is rejected', async () => {
                 await manageResellerPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(manageResellerPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(manageResellerPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the reseller is still Active', async () => {
@@ -320,8 +325,7 @@ test.describe('Manage Reseller - Functional Tests', () => {
             await step('Leave the specify field empty, click Confirm Deactivation, and verify it is rejected', async () => {
                 await expect(manageResellerPage.getSpecifyReasonInput()).toHaveValue('');
                 await manageResellerPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(manageResellerPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(manageResellerPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the reseller is still Active', async () => {

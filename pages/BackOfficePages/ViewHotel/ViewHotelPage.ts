@@ -1,4 +1,5 @@
 ﻿import { Page, Locator } from '@playwright/test';
+import { expectAnyVisible, settleAfterSearch } from '../../shared/wait-utils';
 
 /**
  * Page Object for /backoffice/view-hotel — a read-only hotel directory (card grid, Reseller/
@@ -8,12 +9,12 @@ export class ViewHotelPage {
 
     private page: Page;
 
-    private pageHeading: Locator;
-    private searchInput: Locator;
-    private hotelList: Locator;
-    private noResultsMessage: Locator;
-    private filterDropdown: Locator;
-    private summaryText: Locator;
+    readonly pageHeading: Locator;
+    readonly searchInput: Locator;
+    readonly hotelList: Locator;
+    readonly noResultsMessage: Locator;
+    readonly filterDropdown: Locator;
+    readonly summaryText: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -32,37 +33,23 @@ export class ViewHotelPage {
 
     async searchHotel(query: string) {
         await this.searchInput.fill(query);
-        await this.page.waitForTimeout(2000);
+        await settleAfterSearch(this.page, this.getHotelCards());
     }
 
     async clearSearch() {
         await this.searchInput.clear();
-        await this.page.waitForTimeout(1000);
+        await settleAfterSearch(this.page, this.getHotelCards());
     }
 
-    /** Polls until the card grid settles into one of its possible end states (list/cards/no-results/summary text), whichever the current data produces. */
+    /**
+     * Waits for the card grid to reach one of its legitimate end states — a rendered list/grid, a
+     * "no results" message, or the "Showing X to Y of Z hotels" summary — and throws naming all
+     * three if none appears, rather than returning as though the page had loaded.
+     */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
-        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const hasList = await this.hotelList.isVisible().catch(() => false);
-            const hasCards = await this.getHotelCards().count().then(c => c > 0).catch(() => false);
-            const hasNoResults = await this.noResultsMessage.isVisible().catch(() => false);
-            const hasSummary = await this.summaryText.isVisible().catch(() => false);
-            if (hasList || hasCards || hasNoResults || hasSummary) {
-                return;
-            }
-            await this.page.waitForTimeout(400);
-        }
+        await expectAnyVisible([this.hotelList, this.noResultsMessage, this.summaryText], timeout);
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getSearchInput() { return this.searchInput; }
-    getHotelList() { return this.hotelList; }
-    getNoResultsMessage() { return this.noResultsMessage; }
-    getFilterDropdown() { return this.filterDropdown; }
-    getSummaryText() { return this.summaryText; }
 
     /** Shared "find the combobox that follows a label matching this text" strategy — no stable id/name to target the filter comboboxes directly. */
     getFilterComboboxByLabel(labelPattern: RegExp) {

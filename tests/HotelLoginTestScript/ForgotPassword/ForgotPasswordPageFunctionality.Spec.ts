@@ -27,9 +27,9 @@ test.describe('Functional Tests', () => {
             await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
         });
         await step('Verify masked email confirmation UI is shown', async () => {
-            await expect(forgotPasswordPage.getMaskedEmailText()).toBeVisible();
-            await expect(forgotPasswordPage.getEmailConfirmInput()).toBeVisible();
-            await expect(forgotPasswordPage.getVerifyContinueButton()).toBeVisible();
+            await expect(forgotPasswordPage.maskedEmailText).toBeVisible();
+            await expect(forgotPasswordPage.emailConfirmInput).toBeVisible();
+            await expect(forgotPasswordPage.verifyContinueButton).toBeVisible();
             await expect(page).toHaveURL(/\/forgot-password/);
         });
     });
@@ -57,8 +57,8 @@ test.describe('Functional Tests', () => {
             await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
         });
         await step('Verify masked email text contains asterisks masking part of the address', async () => {
-            await expect(forgotPasswordPage.getMaskedEmailText()).toBeVisible();
-            const text = await forgotPasswordPage.getMaskedEmailText().textContent();
+            await expect(forgotPasswordPage.maskedEmailText).toBeVisible();
+            const text = await forgotPasswordPage.maskedEmailText.textContent();
             expect(text).toMatch(/\*+/);
             expect(text).toMatch(/@/);
         });
@@ -116,7 +116,7 @@ test.describe('Functional Tests', () => {
     test('TC_NO_0464: Verify entering a confirmation email and clicking "Verify & Continue" proceeds to the OTP step', async ({ forgotPasswordPage, page }) => {
         await step('Complete step 1 with valid username and property code', async () => {
             await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
-            await expect(forgotPasswordPage.getEmailConfirmInput()).toBeVisible();
+            await expect(forgotPasswordPage.emailConfirmInput).toBeVisible();
         });
         // A fresh OTP request for this shared account can invalidate another test's
         // still-pending OTP, so the dispatch-and-observe window is mutually exclusive.
@@ -142,10 +142,10 @@ test.describe('Functional Tests', () => {
             await forgotPasswordPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
         });
         await step('Press Enter on property code field', async () => {
-            await forgotPasswordPage.getPropertyCodeInput().press('Enter');
+            await forgotPasswordPage.propertyCodeInput.press('Enter');
         });
         await step('Verify email confirmation step is shown', async () => {
-            await expect(forgotPasswordPage.getEmailConfirmInput()).toBeVisible();
+            await expect(forgotPasswordPage.emailConfirmInput).toBeVisible();
         });
     });
 
@@ -161,14 +161,14 @@ test.describe('Functional Tests', () => {
             await step('Confirm email to reach the OTP screen', async () => {
                 await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await forgotPasswordPage.clickVerifyAndContinue();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
             });
             await step('Submit an incorrect OTP', async () => {
                 await forgotPasswordPage.submitOtp('000000');
             });
             await step('Verify "Invalid or expired OTP" error is shown and OTP step remains', async () => {
-                await expect(forgotPasswordPage.getOtpErrorText()).toBeVisible();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.otpErrorText).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
             });
         });
     });
@@ -187,7 +187,7 @@ test.describe('Functional Tests', () => {
                 await forgotPasswordPage.clickVerifyAndContinue();
             });
             await step('Verify the "Resend OTP in" countdown text is visible', async () => {
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
             });
         });
     });
@@ -217,7 +217,7 @@ test.describe('Functional Tests', () => {
             await step('Confirm email address to trigger the OTP email', async () => {
                 await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await forgotPasswordPage.clickVerifyAndContinue();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
             });
 
             await step('Fetch and submit the real OTP, retrying if a concurrent test raced us for the inbox', async () => {
@@ -237,8 +237,8 @@ test.describe('Functional Tests', () => {
                     // call as a failure, triggering a needless (and state-corrupting)
                     // retry once no further OTP email actually exists to find.
                     const outcome = await Promise.race([
-                        forgotPasswordPage.getNewPasswordInput().waitFor({ state: 'visible', timeout: 15000 }).then(() => 'success').catch(() => 'timeout'),
-                        forgotPasswordPage.getOtpErrorText().waitFor({ state: 'visible', timeout: 15000 }).then(() => 'failure').catch(() => 'timeout'),
+                        forgotPasswordPage.newPasswordInput.waitFor({ state: 'visible', timeout: 15000 }).then(() => 'success').catch(() => 'timeout'),
+                        forgotPasswordPage.otpErrorText.waitFor({ state: 'visible', timeout: 15000 }).then(() => 'failure').catch(() => 'timeout'),
                     ]);
                     accepted = outcome === 'success';
                 }
@@ -260,8 +260,8 @@ test.describe('Functional Tests', () => {
         await step('Verify mismatched confirm-password is rejected without submitting', async () => {
             await forgotPasswordPage.fillConfirmPassword(ADMIN_PASSWORD + 'X');
             await forgotPasswordPage.clickUpdatePassword();
-            await expect(forgotPasswordPage.getPasswordMismatchError()).toBeVisible();
-            await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
+            await expect(forgotPasswordPage.passwordMismatchError).toBeVisible();
+            await expect(forgotPasswordPage.newPasswordInput).toBeVisible();
         });
 
         await step('Correct the confirm-password to match and submit', async () => {
@@ -270,7 +270,7 @@ test.describe('Functional Tests', () => {
         });
 
         await step('Verify the "Password Reset Successful" confirmation screen is shown', async () => {
-            await expect(forgotPasswordPage.getPasswordResetSuccessHeading()).toBeVisible();
+            await expect(forgotPasswordPage.passwordResetSuccessHeading).toBeVisible();
         });
 
         await step('Go to Sign In and log in again with the (unchanged) password', async () => {
@@ -301,12 +301,12 @@ test.describe('Functional Tests', () => {
                 await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
                 await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await forgotPasswordPage.clickVerifyAndContinue();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
 
                 otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await forgotPasswordPage.submitOtp(otp!);
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible();
+                await expect(forgotPasswordPage.newPasswordInput).toBeVisible();
             });
 
             await step('Start a fresh forgot-password flow and reach the OTP screen again', async () => {
@@ -314,13 +314,13 @@ test.describe('Functional Tests', () => {
                 await forgotPasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
                 await forgotPasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await forgotPasswordPage.clickVerifyAndContinue();
-                await expect(forgotPasswordPage.getResendOtpText()).toBeVisible();
+                await expect(forgotPasswordPage.resendOtpText).toBeVisible();
             });
 
             await step('Reuse the already-consumed OTP and verify it is rejected', async () => {
                 await forgotPasswordPage.submitOtp(otp!);
-                await expect(forgotPasswordPage.getOtpErrorText()).toBeVisible();
-                await expect(forgotPasswordPage.getNewPasswordInput()).not.toBeVisible();
+                await expect(forgotPasswordPage.otpErrorText).toBeVisible();
+                await expect(forgotPasswordPage.newPasswordInput).not.toBeVisible();
             });
         });
     });
@@ -375,7 +375,7 @@ test.describe('Functional Tests', () => {
                 // A longer, explicit timeout here: the verify-OTP API call can be slow
                 // under parallel load, and the default 10s assertion timeout has been
                 // seen to misread a slow-but-successful call as a failure.
-                await expect(forgotPasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+                await expect(forgotPasswordPage.newPasswordInput).toBeVisible({ timeout: 20000 });
             });
 
             await step('Set the new password to the current one, which also contains the username ("admin" is in "Admin@123")', async () => {
@@ -383,7 +383,7 @@ test.describe('Functional Tests', () => {
             });
 
             await step('Verify it is accepted rather than rejected for reuse or containing the username', async () => {
-                await expect(forgotPasswordPage.getPasswordResetSuccessHeading()).toBeVisible();
+                await expect(forgotPasswordPage.passwordResetSuccessHeading).toBeVisible();
             });
         });
     });

@@ -1,4 +1,5 @@
 import { test, expect } from '../shared/fixtures';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('Manage Media Page', () => {
 
@@ -9,16 +10,11 @@ test.describe('Manage Media - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0415: Verify whitespace-only hotel search input is handled safely on Manage Media page', async ({ page, manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('     ');
-        await page.waitForTimeout(900);
+        await manageMediaPage.hotelSearchInput.fill('     ');
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expectStillVisibleAfterSettle(manageMediaPage.pageHeading);
     });
 
     // ========== TC_NO_0416 =====================
@@ -26,16 +22,11 @@ test.describe('Manage Media - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0416: Verify special-character hotel search input is handled safely on Manage Media page', async ({ page, manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('<script>alert(1)</script>');
-        await page.waitForTimeout(1000);
+        await manageMediaPage.hotelSearchInput.fill('<script>alert(1)</script>');
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expectStillVisibleAfterSettle(manageMediaPage.pageHeading);
     });
 
     // ========== TC_NO_0417 =====================
@@ -43,16 +34,11 @@ test.describe('Manage Media - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0417: Verify long hotel search input is accepted without breaking Manage Media page', async ({ page, manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('A'.repeat(120));
-        await page.waitForTimeout(1000);
+        await manageMediaPage.hotelSearchInput.fill('A'.repeat(120));
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expectStillVisibleAfterSettle(manageMediaPage.pageHeading);
     });
 
     // ========== TC_NO_0418 =====================
@@ -60,19 +46,15 @@ test.describe('Manage Media - Validation Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0418: Verify clearing hotel search keeps Manage Media content stable', async ({ manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
-        await manageMediaPage.getHotelSearchInput().clear();
-        await expect(manageMediaPage.getHotelSearchInput()).toHaveValue('');
+        await manageMediaPage.hotelSearchInput.fill('Rudraksh');
+        await manageMediaPage.hotelSearchInput.clear();
+        await expect(manageMediaPage.hotelSearchInput).toHaveValue('');
 
-        const hasEmptyTitle = await manageMediaPage.getEmptySelectionTitle().isVisible().catch(() => false);
-        const hasNoMediaMessage = await manageMediaPage.getNoMediaMessage().isVisible().catch(() => false);
-        const hasGrid = await manageMediaPage.getMediaGrid().isVisible().catch(() => false);
+        const hasEmptyTitle = await manageMediaPage.emptySelectionTitle.isVisible().catch(() => false);
+        const hasNoMediaMessage = await manageMediaPage.noMediaMessage.isVisible().catch(() => false);
+        const hasGrid = await manageMediaPage.mediaGrid.isVisible().catch(() => false);
         expect(hasEmptyTitle || hasNoMediaMessage || hasGrid).toBeTruthy();
     });
 });

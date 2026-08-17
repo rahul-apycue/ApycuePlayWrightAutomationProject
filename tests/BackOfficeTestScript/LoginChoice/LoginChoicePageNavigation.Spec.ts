@@ -121,15 +121,21 @@ test.describe('Login Choice - Navigation Tests', () => {
         });
 
         // Dynamically verify each known menu against actual localStorage privileges
+        // Not a hedge: `grantedPrivileges` is read from real localStorage state above, and every
+        // branch asserts the opposite of the other — a privilege is either granted or it isn't,
+        // and both outcomes are checked against the menu that should follow from it.
         for (const [privilege, getMenu] of Object.entries(privilegeMenuMap)) {
             const hasPrivilege = grantedPrivileges.includes(privilege);
+            // eslint-disable-next-line playwright/no-conditional-in-test -- see comment above
             if (hasPrivilege) {
                 await step(`Verify "${privilege}" menu IS visible (privilege granted)`, async () => {
+                    // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
                     await expect(getMenu()).toBeVisible();
                 });
             } else {
                 await step(`Verify "${privilege}" menu is NOT visible (privilege not granted)`, async () => {
-                    await expect(getMenu()).not.toBeVisible();
+                    // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
+                    await expect(getMenu()).toBeHidden();
                 });
             }
         }

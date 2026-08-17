@@ -62,9 +62,12 @@ test.describe('Security Tests', () => {
             await loginPage.login(`' OR '1'='1`, TEST_PASSWORD);
         });
         await step('Verify login fails safely and the user stays on the login page', async () => {
+            // Confirms client-side rejection with no backend round trip — giving the page time to
+            // have navigated away is the only way to prove that it didn't.
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative
             await page.waitForTimeout(2000);
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -82,11 +85,12 @@ test.describe('Security Tests', () => {
 
         await step('Enter an XSS payload in the email field and submit', async () => {
             await loginPage.login('<script>alert(1)</script>', TEST_PASSWORD);
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative (dialog did not fire)
             await page.waitForTimeout(2000);
         });
         await step('Verify no JS alert dialog was triggered and the page remains stable', async () => {
             expect(dialogAppeared).toBeFalsy();
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -133,7 +137,7 @@ test.describe('Security Tests', () => {
             await loginPage.fillPassword('SuperSecret123');
         });
         await step('Verify password input type is "password" (masked)', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -160,7 +164,7 @@ test.describe('Security Tests', () => {
         });
         await step('Verify the error message stays consistent (no lockout indicator introduced) and Sign In remains usable', async () => {
             expect(messages.every((m) => m === messages[0])).toBeTruthy();
-            await expect(loginPage.getSignInButton()).toBeEnabled();
+            await expect(loginPage.signInButton).toBeEnabled();
         });
     });
 });

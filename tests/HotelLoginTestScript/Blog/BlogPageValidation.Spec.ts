@@ -183,6 +183,8 @@ test.describe('Hotel Blog Page', () => {
                 // this would have fired - confirming it stayed inert.
                 let alertFired = false;
                 page.once('dialog', () => { alertFired = true; });
+                // Proving the dialog did NOT fire requires giving the page time to have fired it.
+                // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative
                 await page.waitForTimeout(1000);
                 expect(alertFired).toBe(false);
 

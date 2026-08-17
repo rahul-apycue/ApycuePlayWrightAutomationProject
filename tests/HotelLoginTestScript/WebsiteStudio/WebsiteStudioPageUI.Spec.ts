@@ -12,12 +12,12 @@ test.describe('Hotel Website Studio Page', () => {
         // =========================================
         test('TC_NO_0686: Verify the Website Studio landing page displays heading, subtext, and a Generate Website button', async ({ websiteStudioPage: studio }) => {
             await step('Verify heading and subtext are visible', async () => {
-                await expect(studio.getPageHeading()).toBeVisible();
-                await expect(studio.getPageSubtext()).toBeVisible();
+                await expect(studio.pageHeading).toBeVisible();
+                await expect(studio.pageSubtext).toBeVisible();
             });
             await step('Verify the Generate Website button is visible and enabled', async () => {
-                await expect(studio.getGenerateWebsiteButton()).toBeVisible();
-                await expect(studio.getGenerateWebsiteButton()).toBeEnabled();
+                await expect(studio.generateWebsiteButton).toBeVisible();
+                await expect(studio.generateWebsiteButton).toBeEnabled();
             });
         });
 

@@ -11,15 +11,14 @@ test.describe('View Hotel - Functional Tests', () => {
     // =========================================
     test('TC_NO_0185: Verify searching for an existing hotel returns results', async ({ viewHotelPage }) => {
         await step('Search for a known hotel term', async () => {
-            const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await viewHotelPage.searchHotel('hotel');
-                const hasResults = await viewHotelPage.getHotelCards().first().isVisible().catch(() => false);
-                const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-                expect(hasResults || hasNoResults).toBeTruthy();
-            } else {
-                await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            }
+            await expect(viewHotelPage.searchInput).toBeVisible();
+            await viewHotelPage.searchHotel('hotel');
+        });
+
+        await step('Verify at least one matching hotel card is listed', async () => {
+            // "results OR no-results" is satisfied by any rendered page — a search returning
+            // nothing still passed under the old assertion.
+            await expect(viewHotelPage.getHotelCards().first()).toBeVisible();
         });
     });
 
@@ -29,15 +28,12 @@ test.describe('View Hotel - Functional Tests', () => {
     // =========================================
     test('TC_NO_0186: Verify searching for a non-existent hotel shows no results', async ({ viewHotelPage }) => {
         await step('Search for a non-existent hotel', async () => {
-            const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await viewHotelPage.searchHotel('xyznonexistenthotel99999');
-                const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasZeroCards = await viewHotelPage.getHotelCards().count().then(c => c === 0).catch(() => false);
-                expect(hasNoResults || hasZeroCards).toBeTruthy();
-            } else {
-                await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            }
+            await expect(viewHotelPage.searchInput).toBeVisible();
+            await viewHotelPage.searchHotel('xyznonexistenthotel99999');
+        });
+
+        await step('Verify no hotel cards are shown', async () => {
+            await expect(viewHotelPage.getHotelCards()).toHaveCount(0);
         });
     });
 });

@@ -25,7 +25,7 @@ test.describe('Functional Tests', () => {
         });
         await step('Verify the Change Password page loads', async () => {
             await expect(page).toHaveURL(/\/dashboard\/change-password/);
-            await expect(changePasswordPage.getPageHeading()).toBeVisible();
+            await expect(changePasswordPage.pageHeading).toBeVisible();
         });
     });
 
@@ -38,9 +38,9 @@ test.describe('Functional Tests', () => {
             await changePasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
         });
         await step('Verify masked email confirmation UI is shown', async () => {
-            await expect(changePasswordPage.getMaskedEmailText()).toBeVisible();
-            await expect(changePasswordPage.getEmailConfirmInput()).toBeVisible();
-            await expect(changePasswordPage.getVerifyContinueButton()).toBeVisible();
+            await expect(changePasswordPage.maskedEmailText).toBeVisible();
+            await expect(changePasswordPage.emailConfirmInput).toBeVisible();
+            await expect(changePasswordPage.verifyContinueButton).toBeVisible();
             await expect(page).toHaveURL(/\/dashboard\/change-password/);
         });
     });
@@ -64,7 +64,7 @@ test.describe('Functional Tests', () => {
             await step('Confirm email address to trigger the OTP email', async () => {
                 await changePasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await changePasswordPage.clickVerifyAndContinue();
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
             });
 
             await step('Fetch and submit the real OTP, retrying if a concurrent test raced us for the inbox', async () => {
@@ -80,8 +80,8 @@ test.describe('Functional Tests', () => {
                     await changePasswordPage.submitOtp(otp);
 
                     const outcome = await Promise.race([
-                        changePasswordPage.getNewPasswordInput().waitFor({ state: 'visible', timeout: 15000 }).then(() => 'success').catch(() => 'timeout'),
-                        changePasswordPage.getOtpErrorText().waitFor({ state: 'visible', timeout: 15000 }).then(() => 'failure').catch(() => 'timeout'),
+                        changePasswordPage.newPasswordInput.waitFor({ state: 'visible', timeout: 15000 }).then(() => 'success').catch(() => 'timeout'),
+                        changePasswordPage.otpErrorText.waitFor({ state: 'visible', timeout: 15000 }).then(() => 'failure').catch(() => 'timeout'),
                     ]);
                     accepted = outcome === 'success';
                 }
@@ -95,13 +95,13 @@ test.describe('Functional Tests', () => {
         });
 
         await step('Verify the "Password Changed Successful" confirmation screen is shown', async () => {
-            await expect(changePasswordPage.getPasswordChangedSuccessHeading()).toBeVisible();
+            await expect(changePasswordPage.passwordChangedSuccessHeading).toBeVisible();
         });
 
         await step('Click "Go to Dashboard" and verify the session is still authenticated (no re-login required)', async () => {
             await changePasswordPage.clickGoToDashboard();
             await expect(page).toHaveURL(/\/dashboard$/);
-            await expect(dashboardPage.getAvatarButton()).toBeVisible();
+            await expect(dashboardPage.avatarButton).toBeVisible();
         });
 
         await step('Verify the account can still log in fresh with the (unchanged) password', async () => {
@@ -132,8 +132,8 @@ test.describe('Functional Tests', () => {
             await changePasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
         });
         await step('Verify masked email text contains asterisks masking part of the address', async () => {
-            await expect(changePasswordPage.getMaskedEmailText()).toBeVisible();
-            const text = await changePasswordPage.getMaskedEmailText().textContent();
+            await expect(changePasswordPage.maskedEmailText).toBeVisible();
+            const text = await changePasswordPage.maskedEmailText.textContent();
             expect(text).toMatch(/\*+/);
             expect(text).toMatch(/@/);
         });
@@ -154,7 +154,7 @@ test.describe('Functional Tests', () => {
                 await changePasswordPage.clickVerifyAndContinue();
             });
             await step('Verify the "Resend OTP in" countdown text is visible', async () => {
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
             });
         });
     });
@@ -173,14 +173,14 @@ test.describe('Functional Tests', () => {
             await step('Confirm email to reach the OTP screen', async () => {
                 await changePasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await changePasswordPage.clickVerifyAndContinue();
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
             });
             await step('Submit an incorrect OTP', async () => {
                 await changePasswordPage.submitOtp('000000');
             });
             await step('Verify "Invalid or expired OTP" error is shown and OTP step remains', async () => {
-                await expect(changePasswordPage.getOtpErrorText()).toBeVisible();
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.otpErrorText).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
             });
         });
     });
@@ -203,12 +203,12 @@ test.describe('Functional Tests', () => {
                 await changePasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
                 await changePasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await changePasswordPage.clickVerifyAndContinue();
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
 
                 otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await changePasswordPage.submitOtp(otp!);
-                await expect(changePasswordPage.getNewPasswordInput()).toBeVisible();
+                await expect(changePasswordPage.newPasswordInput).toBeVisible();
             });
 
             await step('Start a fresh Change Password flow and reach the OTP screen again', async () => {
@@ -216,13 +216,13 @@ test.describe('Functional Tests', () => {
                 await changePasswordPage.submit(ADMIN_USERNAME, ADMIN_PROPERTY_CODE);
                 await changePasswordPage.fillEmailConfirmation(OTP_EMAIL);
                 await changePasswordPage.clickVerifyAndContinue();
-                await expect(changePasswordPage.getResendOtpText()).toBeVisible();
+                await expect(changePasswordPage.resendOtpText).toBeVisible();
             });
 
             await step('Reuse the already-consumed OTP and verify it is rejected', async () => {
                 await changePasswordPage.submitOtp(otp!);
-                await expect(changePasswordPage.getOtpErrorText()).toBeVisible();
-                await expect(changePasswordPage.getNewPasswordInput()).not.toBeVisible();
+                await expect(changePasswordPage.otpErrorText).toBeVisible();
+                await expect(changePasswordPage.newPasswordInput).not.toBeVisible();
             });
         });
     });

@@ -120,11 +120,12 @@ test.describe('Security Tests', () => {
 
         await step('Enter XSS payload in username field and submit', async () => {
             await loginPage.login('<script>alert(1)</script>', ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative (dialog did not fire)
             await page.waitForTimeout(2000);
         });
         await step('Verify no JS alert dialog was triggered and page remains stable', async () => {
             expect(dialogAppeared).toBeFalsy();
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -137,7 +138,7 @@ test.describe('Security Tests', () => {
             await loginPage.fillPassword('SuperSecret123');
         });
         await step('Verify password input type is "password" (masked)', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -169,12 +170,13 @@ test.describe('Security Tests', () => {
 
         await step('Enter XSS payload in property code field and submit', async () => {
             await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, '<script>alert(1)</script>');
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative (dialog did not fire)
             await page.waitForTimeout(2000);
         });
         await step('Verify no JS alert dialog was triggered and page remains stable', async () => {
             expect(dialogAppeared).toBeFalsy();
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 
@@ -241,7 +243,7 @@ test.describe('Security Tests', () => {
         });
         await step('Verify the error message stays consistent (no lockout indicator introduced) and Sign In remains usable', async () => {
             expect(messages.every((m) => m === messages[0])).toBeTruthy();
-            await expect(loginPage.getSignInButton()).toBeEnabled();
+            await expect(loginPage.signInButton).toBeEnabled();
         });
     });
 
@@ -288,7 +290,7 @@ test.describe('Security Tests', () => {
             const shown = await waitForToastMessage(page, /Login Failed/i);
             expect(shown).toBeTruthy();
             await expect(page).toHaveURL(/\/login/);
-            await expect(loginPage.getSignInButton()).toBeVisible();
+            await expect(loginPage.signInButton).toBeVisible();
         });
     });
 });

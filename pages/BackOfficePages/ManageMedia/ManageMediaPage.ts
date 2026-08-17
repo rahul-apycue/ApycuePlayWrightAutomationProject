@@ -1,4 +1,5 @@
-﻿import { Page, Locator } from '@playwright/test';
+﻿import { Page, Locator, expect } from '@playwright/test';
+import { expectAnyVisible, settleAfterSearch } from '../../shared/wait-utils';
 
 /**
  * Page Object for /backoffice/manage-media — per-hotel image library. Reaching an actual
@@ -9,17 +10,20 @@ export class ManageMediaPage {
 
     private page: Page;
 
-    private pageHeading: Locator;
-    private uploadButton: Locator;
-    private mediaGrid: Locator;
-    private noMediaMessage: Locator;
-    private searchInput: Locator;
-    private filterDropdown: Locator;
-    private selectHotelHeading: Locator;
-    private hotelSearchInput: Locator;
-    private emptySelectionTitle: Locator;
-    private emptySelectionSubtitle: Locator;
-    private visibleOptions: Locator;
+    readonly pageHeading: Locator;
+    readonly uploadButton: Locator;
+    readonly mediaGrid: Locator;
+    readonly noMediaMessage: Locator;
+    readonly searchInput: Locator;
+    readonly filterDropdown: Locator;
+    readonly selectHotelHeading: Locator;
+    readonly hotelSearchInput: Locator;
+    readonly emptySelectionTitle: Locator;
+    readonly emptySelectionSubtitle: Locator;
+    readonly visibleOptions: Locator;
+    // The dropzone controls that only render once BOTH a category and a subcategory are picked.
+    private selectImageButton: Locator;
+    private chooseFromLibraryButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -35,6 +39,8 @@ export class ManageMediaPage {
         this.emptySelectionTitle = page.getByText(/Select a hotel to manage media/i).first();
         this.emptySelectionSubtitle = page.getByText(/Use the search bar above to find and select a hotel/i).first();
         this.visibleOptions = page.getByRole('option');
+        this.selectImageButton = page.getByRole('button', { name: /Select Image/i }).first();
+        this.chooseFromLibraryButton = page.getByRole('button', { name: /Choose from Library/i }).first();
     }
 
     async goto() {
@@ -43,32 +49,23 @@ export class ManageMediaPage {
 
     async searchMedia(query: string) {
         await this.searchInput.fill(query);
-        await this.page.waitForTimeout(2000);
+        await settleAfterSearch(this.page, this.visibleOptions);
     }
 
     async clearSearch() {
         await this.searchInput.clear();
-        await this.page.waitForTimeout(1000);
+        await settleAfterSearch(this.page, this.visibleOptions);
     }
 
-    /** Polls until the page has left its initial loading state, in whichever end state the current hotel/category selection produces. */
+    /**
+     * Waits for the page to leave its initial loading state. The heading is always present, and
+     * beyond it exactly one of the search bar / empty-selection prompt / media grid renders
+     * depending on the current hotel+category selection — so both are asserted, and both throw.
+     */
     async waitForPageContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
-        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => { });
-
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const hasHeading = await this.pageHeading.isVisible().catch(() => false);
-            const hasSearchInput = await this.searchInput.isVisible().catch(() => false);
-            const hasEmptyState = await this.emptySelectionTitle.isVisible().catch(() => false);
-            const hasMediaGrid = await this.mediaGrid.isVisible().catch(() => false);
-
-            if (hasHeading && (hasSearchInput || hasEmptyState || hasMediaGrid)) {
-                return;
-            }
-
-            await this.page.waitForTimeout(500);
-        }
+        await expectAnyVisible([this.pageHeading], timeout);
+        await expectAnyVisible([this.searchInput, this.emptySelectionTitle, this.mediaGrid], timeout);
     }
 
     // ==================== CATEGORY / SUBCATEGORY + UPLOAD/DELETE ====================
@@ -89,12 +86,15 @@ export class ManageMediaPage {
         await this.getCategoryCombobox().click();
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
         await this.page.getByRole('option', { name: new RegExp(`^${category}$`, 'i') }).click();
-        await this.page.waitForTimeout(800);
+        // The subcategory combobox is disabled until a category is set — that transition is the
+        // real signal the selection registered, rather than a fixed sleep.
+        await expect(this.getSubcategoryCombobox()).toBeEnabled({ timeout: 15000 });
 
         await this.getSubcategoryCombobox().click();
         await this.page.locator('[role="option"]').first().waitFor({ state: 'visible' });
         await this.page.getByRole('option', { name: new RegExp(`^${subcategory}$`, 'i') }).click();
-        await this.page.waitForTimeout(1200);
+        // Once both are picked, this bucket's dropzone renders (confirmed live — see CLAUDE.md).
+        await expectAnyVisible([this.selectImageButton, this.chooseFromLibraryButton], 20000);
     }
 
     getSelectAllButton() {
@@ -102,9 +102,11 @@ export class ManageMediaPage {
     }
 
     // Parses "Select All (N)" into N; returns 0 if the button isn't present (empty bucket).
+    // The absence of the button is a genuine, expected state here — not a swallowed failure —
+    // and isVisible() already returns false for a missing element without throwing.
     async getMediaCount(): Promise<number> {
         const btn = this.getSelectAllButton();
-        if (!(await btn.isVisible().catch(() => false))) {
+        if (!(await btn.isVisible())) {
             return 0;
         }
         const text = await btn.innerText();
@@ -119,14 +121,17 @@ export class ManageMediaPage {
     // Stages a file into the dropzone then commits it via the "Upload" button that appears.
     async uploadImage(fileName: string, mimeType: string, buffer: Buffer) {
         await this.getFileInput().setInputFiles({ name: fileName, mimeType, buffer });
-        await this.page.waitForTimeout(1500);
-        await this.page.getByRole('button', { name: /^Upload$/i }).click();
-        await this.page.waitForTimeout(2500);
+        // Staging only previews the file — a real "Upload" button then appears and must be
+        // clicked to persist it. Waiting for that button IS the "staged" signal.
+        const uploadButton = this.page.getByRole('button', { name: /^Upload$/i });
+        await expect(uploadButton).toBeVisible({ timeout: 15000 });
+        await uploadButton.click();
         // Confirmed live: the dropzone widget keeps its own "Reset" control visible for a beat
         // after the commit, overlapping the grid's selection toolbar underneath it. Touching
-        // Select All / Delete before this clears intermittently hits the wrong control.
-        await this.page.getByRole('button', { name: /^Reset$/i }).waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
-        await this.page.waitForTimeout(500);
+        // Select All / Delete before this clears intermittently hits the wrong control. This
+        // now throws if Reset never clears — previously it was swallowed, so a stuck dropzone
+        // surfaced later as an unrelated wrong-element click.
+        await this.page.getByRole('button', { name: /^Reset$/i }).waitFor({ state: 'hidden', timeout: 15000 });
     }
 
     // Deletes every currently selected image. Confirmed live: this is a two-click inline
@@ -134,15 +139,19 @@ export class ManageMediaPage {
     // just Cancel/Delete, and only the SECOND click actually fires the delete mutation.
     async deleteSelectedImages() {
         const deleteBtn = this.page.getByRole('button', { name: /^Delete$/i }).first();
+        const cancelBtn = this.page.getByRole('button', { name: /^Cancel$/i }).first();
         await deleteBtn.click();
-        await this.page.waitForTimeout(600);
+        // The toolbar collapsing to Cancel/Delete is the confirm step actually opening.
+        await expect(cancelBtn).toBeVisible({ timeout: 10000 });
         await deleteBtn.click();
-        await this.page.waitForTimeout(2000);
+        // ...and it collapsing back again is the mutation having been fired and settled.
+        await expect(cancelBtn).toBeHidden({ timeout: 20000 });
     }
 
     async selectAllImages() {
         await this.getSelectAllButton().click();
-        await this.page.waitForTimeout(500);
+        // Selecting reveals the grid's Delete control — that's the real "selection applied" signal.
+        await expect(this.page.getByRole('button', { name: /^Delete$/i }).first()).toBeVisible({ timeout: 10000 });
     }
 
     // Per-image checkboxes are CSS opacity-0 until the card is hovered (only appear on real
@@ -150,18 +159,6 @@ export class ManageMediaPage {
     // automation. "Select All" is the only reliable selection entry point — callers MUST
     // confirm the bucket was empty (getMediaCount() === 0) before their own upload, so
     // Select All can never end up touching any pre-existing, real hotel media.
-
-    getPageHeading() { return this.pageHeading; }
-    getUploadButton() { return this.uploadButton; }
-    getMediaGrid() { return this.mediaGrid; }
-    getNoMediaMessage() { return this.noMediaMessage; }
-    getSearchInput() { return this.searchInput; }
-    getFilterDropdown() { return this.filterDropdown; }
-    getSelectHotelHeading() { return this.selectHotelHeading; }
-    getHotelSearchInput() { return this.hotelSearchInput; }
-    getEmptySelectionTitle() { return this.emptySelectionTitle; }
-    getEmptySelectionSubtitle() { return this.emptySelectionSubtitle; }
-    getVisibleOptions() { return this.visibleOptions; }
 
     getMediaItems() {
         return this.page.locator('[class*="media-item"], [class*="card"], img');

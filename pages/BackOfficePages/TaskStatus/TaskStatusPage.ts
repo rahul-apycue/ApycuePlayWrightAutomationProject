@@ -10,12 +10,12 @@ export class TaskStatusPage {
 
     private page: Page;
 
-    private pageHeading: Locator;
-    private taskTable: Locator;
-    private noTasksMessage: Locator;
-    private statusFilterDropdown: Locator;
-    private searchInput: Locator;
-    private refreshButton: Locator;
+    readonly pageHeading: Locator;
+    readonly taskTable: Locator;
+    readonly noTasksMessage: Locator;
+    readonly statusFilterDropdown: Locator;
+    readonly searchInput: Locator;
+    readonly refreshButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -38,13 +38,6 @@ export class TaskStatusPage {
         await this.page.getByRole('option', { name: status }).click();
         await this.page.waitForTimeout(1000);
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getTaskTable() { return this.taskTable; }
-    getNoTasksMessage() { return this.noTasksMessage; }
-    getStatusFilterDropdown() { return this.statusFilterDropdown; }
-    getSearchInput() { return this.searchInput; }
-    getRefreshButton() { return this.refreshButton; }
 
     getTableRows() {
         return this.page.locator('table tbody tr, [role="row"]');

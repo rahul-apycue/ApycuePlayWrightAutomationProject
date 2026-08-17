@@ -1,4 +1,5 @@
 import { Locator, Page } from '@playwright/test';
+import { settleAfterSearch } from '../../shared/wait-utils';
 
 /**
  * This file models the whole "Create Hotel" journey as 4 sequential sections, plus a 5th
@@ -155,7 +156,7 @@ export class CreateHotelMasterPage {
             goto: async () => { await this.page.goto('/backoffice/create-hotel'); },
             searchTenant: async (query: string) => {
                 await this.page.getByPlaceholder('Enter tenant name...').fill(query);
-                await this.page.waitForTimeout(2000);
+                await settleAfterSearch(this.page, this.createHotel.getSearchResults());
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Enter tenant name...').clear(); },
             clickCreateNewTenant: async () => { await this.page.getByRole('button', { name: 'Create New Tenant' }).click(); },
@@ -187,7 +188,7 @@ export class CreateHotelMasterPage {
             searchHotel: async (query: string) => {
                 await this.page.getByPlaceholder('Search hotel name or location...').fill(query);
                 await this.page.getByRole('button', { name: 'Search' }).click();
-                await this.page.waitForTimeout(3000);
+                await settleAfterSearch(this.page, this.hotelGoogleSearch.getHotelCards(), 15000);
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Search hotel name or location...').clear(); },
             clickBackToTenant: async () => { await this.page.getByRole('button', { name: 'Back to Tenant Selection' }).click(); },
@@ -275,7 +276,7 @@ export class CreateHotelMasterPage {
         this.hotelSearch = {
             searchHotel: async (query: string) => {
                 await this.page.getByPlaceholder('Search by name, code, or city...').fill(query);
-                await this.page.waitForTimeout(2000);
+                await settleAfterSearch(this.page, this.hotelSearch.getSearchResults());
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Search by name, code, or city...').clear(); },
             clickBackButton: async () => { await this.page.getByRole('button', { name: 'Back' }).click(); },
@@ -290,21 +291,16 @@ export class CreateHotelMasterPage {
 
     /** Opens a combobox and picks a named option; falls back to keyboard nav if the option isn't found by role, and no-ops entirely if the trigger isn't even visible (many onboarding-form comboboxes are conditionally rendered). */
     private async selectComboboxOption(trigger: Locator, optionText: string) {
-        const isVisible = await trigger.isVisible().catch(() => false);
-        if (!isVisible) return;
+        // Many onboarding-form comboboxes are conditionally rendered (e.g. State/Province for
+        // some countries) — a genuinely absent trigger is a legitimate no-op, not a hedge, since
+        // callers use this for optional fields whose presence is only known at runtime.
+        if (!(await trigger.isVisible())) return;
 
         await trigger.click();
-        await this.page.waitForTimeout(500);
-
-        const option = this.page.getByRole('option', { name: new RegExp(optionText, 'i') });
-        const hasOption = await option.first().isVisible().catch(() => false);
-        if (hasOption) {
-            await option.first().click();
-        } else {
-            await this.page.keyboard.press('ArrowDown');
-            await this.page.keyboard.press('Enter');
-        }
-
-        await this.page.waitForTimeout(300);
+        const option = this.page.getByRole('option', { name: new RegExp(optionText, 'i') }).first();
+        // Deliberately strict: this previously fell back to ArrowDown+Enter when the named option
+        // wasn't found, which silently selected whatever happened to be first in the list — a
+        // test asking for "India" could silently get "Afghanistan" and still pass.
+        await option.click();
     }
 }

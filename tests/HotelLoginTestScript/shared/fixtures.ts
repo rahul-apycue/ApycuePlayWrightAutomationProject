@@ -60,6 +60,18 @@ export const test = base.extend<HotelFixtures>({
         await use(new HotelForgotPasswordPage(page));
     },
 
+    // A real, independent UI login for every test that needs one — deliberately NOT a cached/
+    // shared storage state reused across contexts. Confirmed live 2026-08-17 (see
+    // tests/BackOfficeTestScript/_explore/SessionDeath.Spec.ts, run both serially and under real
+    // parallel load, plus a follow-up check of reusing one worker's captured token across several
+    // of its own tests): this app's backend rejects a token that's already been presented by
+    // another browser context under conditions that didn't reduce to a simple, reliable rule
+    // (not pure single-use, not a fixed cooldown window) — so ANY design that captures a session
+    // once and replays it into a separate context is unsafe here, no matter how it's scoped.
+    // A context that performs its own real login and keeps using that SAME context afterward was
+    // the only pattern that never failed across dozens of navigations in that investigation,
+    // which is exactly what this does. This trades the previous cached-login speed optimization
+    // for correctness.
     hotelAdminPage: async ({ page }, use) => {
         const loginPage = new HotelLoginPage(page);
         await loginPage.goto();

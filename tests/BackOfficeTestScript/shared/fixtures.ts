@@ -1,4 +1,4 @@
-import { test as base, expect, Page } from '@playwright/test';
+import { test as base, expect, Page, Locator } from '@playwright/test';
 import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
@@ -56,6 +56,35 @@ type BackOfficeFixtures = {
     whiteLabelPartnerPage: WhiteLabelPartnerPage;
 };
 
+/**
+ * Builds a fixture that clicks a dashboard sidebar menu item, asserts the resulting URL, and
+ * hands back a ready-to-use page object — the six fixtures below (manageHotelsPage,
+ * manageMediaPage, manageResellerPage, userManagementPage, viewHotelPage,
+ * whiteLabelPartnerPage) all previously repeated this exact click-assert-instantiate-wait shape
+ * with only the menu, URL, page-object class, and settle step actually differing.
+ *
+ * `waitForContent` is optional and per-fixture on purpose: manageHotelsPage never called a
+ * settle wait before `use()` even before this refactor — an existing, real difference between
+ * the six, not something to silently "fix" by adding a wait it never had.
+ */
+function adminSectionFixture<T>(
+    menu: (dashboardPage: DashboardPage) => Locator,
+    urlPattern: RegExp,
+    make: (page: Page) => T,
+    waitForContent?: (pageObject: T) => Promise<void>,
+) {
+    return async ({ adminPage }: { adminPage: Page }, use: (pageObject: T) => Promise<void>) => {
+        const dashboardPage = new DashboardPage(adminPage);
+        await menu(dashboardPage).click();
+        await expect(adminPage).toHaveURL(urlPattern);
+        const pageObject = make(adminPage);
+        if (waitForContent) {
+            await waitForContent(pageObject);
+        }
+        await use(pageObject);
+    };
+}
+
 async function loginAs(page: Page, email: string, password: string) {
     const loginPage = new LoginPage(page);
     const loginChoicePage = new LoginChoicePage(page);
@@ -79,6 +108,18 @@ export const test = base.extend<BackOfficeFixtures>({
         await use(new DashboardPage(page));
     },
 
+    // A real, independent UI login for every test that needs one — deliberately NOT a cached/
+    // shared storage state reused across contexts. Confirmed live 2026-08-17 (see
+    // tests/BackOfficeTestScript/_explore/SessionDeath.Spec.ts, run both serially and under real
+    // parallel load, plus a follow-up check of reusing one worker's captured token across several
+    // of its own tests): this app's backend rejects a token that's already been presented by
+    // another browser context under conditions that didn't reduce to a simple, reliable rule
+    // (not pure single-use, not a fixed cooldown window) — so ANY design that captures a session
+    // once and replays it into a separate context is unsafe here, no matter how it's scoped.
+    // A context that performs its own real login and keeps using that SAME context afterward was
+    // the only pattern that never failed across dozens of navigations in that investigation,
+    // which is exactly what this does. This trades the previous cached-login speed optimization
+    // for correctness.
     adminPage: async ({ page }, use) => {
         await loginAs(page, CREDENTIALS.admin.email, CREDENTIALS.admin.password);
         await use(page);
@@ -99,55 +140,34 @@ export const test = base.extend<BackOfficeFixtures>({
         await use(new CreateHotelMasterPage(adminAtLoginChoicePage).hotelSearch);
     },
 
-    manageHotelsPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getManageHotelsMenu().click();
-        await expect(adminPage).toHaveURL(PATTERNS.manageHotels);
-        await use(new ManageHotelsPage(adminPage));
-    },
-    manageMediaPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getManageMediaMenu().click();
-        await expect(adminPage).toHaveURL(PATTERNS.manageMedia);
-        const manageMediaPage = new ManageMediaPage(adminPage);
-        await manageMediaPage.waitForPageContent(25000);
-        await use(manageMediaPage);
-    },
-    manageResellerPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getManageResellerMenu().click();
-        await expect(adminPage).toHaveURL(PATTERNS.manageResellers);
-        const manageResellerPage = new ManageResellerPage(adminPage);
-        await manageResellerPage.waitForListContent(25000);
-        await use(manageResellerPage);
-    },
-    userManagementPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getUserManagementMenu().click();
-        await expect(adminPage).toHaveURL(PATTERNS.users);
-        const userManagementPage = new UserManagementPage(adminPage);
-        await userManagementPage.waitForListContent(25000);
-        await use(userManagementPage);
-    },
-    viewHotelPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getViewHotelMenu().click();
-        await expect(adminPage).toHaveURL(PATTERNS.viewHotel);
-        const viewHotelPage = new ViewHotelPage(adminPage);
-        await viewHotelPage.waitForListContent(25000);
-        await use(viewHotelPage);
-    },
-    whiteLabelPartnerPage: async ({ adminPage }, use) => {
-        const dashboardPage = new DashboardPage(adminPage);
-        await dashboardPage.getWhiteLabelPartnerMenu().click();
-        // Confirmed live: the app's own route is inconsistent between builds - seen as
-        // /backoffice/white-label, /backoffice/white-labels, and /backoffice/white-label-partner.
-        // Stay loose here rather than asserting test-data.ts's PATTERNS.whiteLabelPartner exactly.
-        await expect(adminPage).toHaveURL(/\/backoffice\/white-labels?(-partner)?/);
-        const whiteLabelPartnerPage = new WhiteLabelPartnerPage(adminPage);
-        await whiteLabelPartnerPage.waitForListContent(25000);
-        await use(whiteLabelPartnerPage);
-    },
+    // manageHotelsPage never waited on list content before use(), even before this refactor —
+    // preserved as-is via the omitted waitForContent argument, not silently added.
+    manageHotelsPage: adminSectionFixture(
+        d => d.getManageHotelsMenu(), PATTERNS.manageHotels, p => new ManageHotelsPage(p),
+    ),
+    manageMediaPage: adminSectionFixture(
+        d => d.getManageMediaMenu(), PATTERNS.manageMedia, p => new ManageMediaPage(p),
+        po => po.waitForPageContent(25000),
+    ),
+    manageResellerPage: adminSectionFixture(
+        d => d.getManageResellerMenu(), PATTERNS.manageResellers, p => new ManageResellerPage(p),
+        po => po.waitForListContent(25000),
+    ),
+    userManagementPage: adminSectionFixture(
+        d => d.getUserManagementMenu(), PATTERNS.users, p => new UserManagementPage(p),
+        po => po.waitForListContent(25000),
+    ),
+    viewHotelPage: adminSectionFixture(
+        d => d.getViewHotelMenu(), PATTERNS.viewHotel, p => new ViewHotelPage(p),
+        po => po.waitForListContent(25000),
+    ),
+    // Confirmed live: the app's own route is inconsistent between builds - seen as
+    // /backoffice/white-label, /backoffice/white-labels, and /backoffice/white-label-partner.
+    // Stay loose here rather than asserting test-data.ts's PATTERNS.whiteLabelPartner exactly.
+    whiteLabelPartnerPage: adminSectionFixture(
+        d => d.getWhiteLabelPartnerMenu(), /\/backoffice\/white-labels?(-partner)?/, p => new WhiteLabelPartnerPage(p),
+        po => po.waitForListContent(25000),
+    ),
 });
 
 export { expect };

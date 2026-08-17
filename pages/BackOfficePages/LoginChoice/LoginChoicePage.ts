@@ -1,4 +1,4 @@
-﻿import { Page, Locator } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
 
 /**
  * Page Object for /backoffice/login-choice — the fork every successful LoginPage sign-in lands
@@ -10,13 +10,13 @@ export class LoginChoicePage {
 
     private page: Page;
 
-    private pageHeading: Locator;
-    private pageSubtext: Locator;
-    private hotelLoginButton: Locator;
-    private backOfficeButton: Locator;
-    private logoutButton: Locator;
-    private successToast: Locator;
-    private welcomeMessage: Locator;
+    readonly pageHeading: Locator;
+    readonly pageSubtext: Locator;
+    readonly hotelLoginButton: Locator;
+    readonly backOfficeButton: Locator;
+    readonly logoutButton: Locator;
+    readonly successToast: Locator;
+    readonly welcomeMessage: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -53,33 +53,4 @@ export class LoginChoicePage {
     getPage() {
         return this.page;
     }
-
-    getPageHeading() {
-        return this.pageHeading;
-    }
-
-    getPageSubtext() {
-        return this.pageSubtext;
-    }
-
-    getHotelLoginButton() {
-        return this.hotelLoginButton;
-    }
-
-    getBackOfficeButton() {
-        return this.backOfficeButton;
-    }
-
-    getLogoutButton() {
-        return this.logoutButton;
-    }
-
-    getSuccessToast() {
-        return this.successToast;
-    }
-
-    getWelcomeMessage() {
-        return this.welcomeMessage;
-    }
 }
-

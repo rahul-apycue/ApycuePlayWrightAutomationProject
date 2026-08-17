@@ -16,17 +16,17 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0547: Verify all Change Password step-1 page elements are displayed correctly', async ({ changePasswordPage }) => {
         await step('Verify heading and subtext are visible', async () => {
-            await expect(changePasswordPage.getPageHeading()).toBeVisible();
-            await expect(changePasswordPage.getPageSubtext()).toBeVisible();
+            await expect(changePasswordPage.pageHeading).toBeVisible();
+            await expect(changePasswordPage.pageSubtext).toBeVisible();
         });
         await step('Verify username and property code fields are visible', async () => {
-            await expect(changePasswordPage.getUsernameInput()).toBeVisible();
-            await expect(changePasswordPage.getPropertyCodeInput()).toBeVisible();
+            await expect(changePasswordPage.usernameInput).toBeVisible();
+            await expect(changePasswordPage.propertyCodeInput).toBeVisible();
         });
         await step('Verify Verify button and Back to Dashboard button are visible', async () => {
-            await expect(changePasswordPage.getVerifyButton()).toBeVisible();
-            await expect(changePasswordPage.getVerifyButton()).toBeEnabled();
-            await expect(changePasswordPage.getBackToDashboardButton()).toBeVisible();
+            await expect(changePasswordPage.verifyButton).toBeVisible();
+            await expect(changePasswordPage.verifyButton).toBeEnabled();
+            await expect(changePasswordPage.backToDashboardButton).toBeVisible();
         });
     });
 
@@ -36,10 +36,10 @@ test.describe('UI Tests', () => {
     // =========================================
     test('TC_NO_0548: Verify username and property code fields have correct placeholder text', async ({ changePasswordPage }) => {
         await step('Verify username placeholder is "Enter your username"', async () => {
-            await expect(changePasswordPage.getUsernameInput()).toHaveAttribute('placeholder', 'Enter your username');
+            await expect(changePasswordPage.usernameInput).toHaveAttribute('placeholder', 'Enter your username');
         });
         await step('Verify property code placeholder is "Enter your property code"', async () => {
-            await expect(changePasswordPage.getPropertyCodeInput()).toHaveAttribute('placeholder', 'Enter your property code');
+            await expect(changePasswordPage.propertyCodeInput).toHaveAttribute('placeholder', 'Enter your property code');
         });
     });
 
@@ -61,33 +61,33 @@ test.describe('UI Tests', () => {
                 const otp = await fetchLatestOtp(sinceDate, 60000);
                 expect(otp).not.toBeNull();
                 await changePasswordPage.submitOtp(otp!);
-                await expect(changePasswordPage.getNewPasswordInput()).toBeVisible({ timeout: 20000 });
+                await expect(changePasswordPage.newPasswordInput).toBeVisible({ timeout: 20000 });
             });
         });
 
         await step('Type into both fields and verify they start masked', async () => {
             await changePasswordPage.fillNewPassword('SampleValue1');
             await changePasswordPage.fillConfirmPassword('SampleValue2');
-            await expect(changePasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
-            await expect(changePasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(changePasswordPage.newPasswordInput).toHaveAttribute('type', 'password');
+            await expect(changePasswordPage.confirmPasswordInput).toHaveAttribute('type', 'password');
         });
 
         await step('Toggle New Password visibility and verify only that field becomes plain text', async () => {
-            await changePasswordPage.getNewPasswordToggle().click();
-            await expect(changePasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
-            await expect(changePasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'password');
+            await changePasswordPage.newPasswordToggle.click();
+            await expect(changePasswordPage.newPasswordInput).toHaveAttribute('type', 'text');
+            await expect(changePasswordPage.confirmPasswordInput).toHaveAttribute('type', 'password');
         });
 
         await step('Toggle Confirm Password visibility and verify both fields are now plain text', async () => {
-            await changePasswordPage.getConfirmPasswordToggle().click();
-            await expect(changePasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'text');
-            await expect(changePasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+            await changePasswordPage.confirmPasswordToggle.click();
+            await expect(changePasswordPage.newPasswordInput).toHaveAttribute('type', 'text');
+            await expect(changePasswordPage.confirmPasswordInput).toHaveAttribute('type', 'text');
         });
 
         await step('Toggle New Password back and verify it re-masks independently of Confirm Password', async () => {
-            await changePasswordPage.getNewPasswordToggle().click();
-            await expect(changePasswordPage.getNewPasswordInput()).toHaveAttribute('type', 'password');
-            await expect(changePasswordPage.getConfirmPasswordInput()).toHaveAttribute('type', 'text');
+            await changePasswordPage.newPasswordToggle.click();
+            await expect(changePasswordPage.newPasswordInput).toHaveAttribute('type', 'password');
+            await expect(changePasswordPage.confirmPasswordInput).toHaveAttribute('type', 'text');
         });
     });
 });

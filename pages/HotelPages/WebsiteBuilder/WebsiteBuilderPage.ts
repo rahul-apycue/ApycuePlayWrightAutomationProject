@@ -11,8 +11,8 @@ import { Page, Locator } from '@playwright/test';
 export class WebsiteBuilderPage {
     private page: Page;
 
-    private pageHeading: Locator;
-    private cards: Locator;
+    readonly pageHeading: Locator;
+    readonly cards: Locator;
     private loadingWebsitesText: Locator;
 
     constructor(page: Page) {
@@ -35,9 +35,6 @@ export class WebsiteBuilderPage {
         await this.pageHeading.waitFor({ state: 'visible', timeout: 20000 });
         await this.loadingWebsitesText.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { });
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getCards() { return this.cards; }
 
     async getCardCount(): Promise<number> {
         return this.cards.count();

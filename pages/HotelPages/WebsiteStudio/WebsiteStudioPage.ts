@@ -12,17 +12,17 @@ import { Page, Locator } from '@playwright/test';
 export class WebsiteStudioPage {
     private page: Page;
 
-    private pageHeading: Locator;
-    private pageSubtext: Locator;
-    private generateWebsiteButton: Locator;
-    private chatLog: Locator;
-    private confirmYesButton: Locator;
-    private confirmNoButton: Locator;
-    private confirmTemplateSelectionButton: Locator;
-    private successHeading: Locator;
-    private previewButton: Locator;
-    private messageInput: Locator;
-    private declineSupportMessage: Locator;
+    readonly pageHeading: Locator;
+    readonly pageSubtext: Locator;
+    readonly generateWebsiteButton: Locator;
+    readonly chatLog: Locator;
+    readonly confirmYesButton: Locator;
+    readonly confirmNoButton: Locator;
+    readonly confirmTemplateSelectionButton: Locator;
+    readonly successHeading: Locator;
+    readonly previewButton: Locator;
+    readonly messageInput: Locator;
+    readonly declineSupportMessage: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -87,15 +87,4 @@ export class WebsiteStudioPage {
         await this.confirmTemplateSelectionButton.click({ timeout: 20000 });
     }
 
-    getPageHeading() { return this.pageHeading; }
-    getPageSubtext() { return this.pageSubtext; }
-    getGenerateWebsiteButton() { return this.generateWebsiteButton; }
-    getChatLog() { return this.chatLog; }
-    getConfirmYesButton() { return this.confirmYesButton; }
-    getConfirmNoButton() { return this.confirmNoButton; }
-    getConfirmTemplateSelectionButton() { return this.confirmTemplateSelectionButton; }
-    getSuccessHeading() { return this.successHeading; }
-    getPreviewButton() { return this.previewButton; }
-    getMessageInput() { return this.messageInput; }
-    getDeclineSupportMessage() { return this.declineSupportMessage; }
 }

@@ -23,13 +23,13 @@ test.describe('Functional Tests', () => {
             await loginPage.fillEmail('test@example.com');
         });
         await step('Verify typed email is displayed in the field', async () => {
-            await expect(loginPage.getEmailInput()).toHaveValue('test@example.com');
+            await expect(loginPage.emailInput).toHaveValue('test@example.com');
         });
         await step('Type "TestPassword123" in password field', async () => {
             await loginPage.fillPassword('TestPassword123');
         });
         await step('Verify typed password is stored in the field', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveValue('TestPassword123');
+            await expect(loginPage.passwordInput).toHaveValue('TestPassword123');
         });
     });
 
@@ -39,7 +39,7 @@ test.describe('Functional Tests', () => {
     // =========================================
     test('TC_NO_0006: Verify that the password field is masked and characters appear as dots', async ({ loginPage }) => {
         await step('Verify password input type is "password"', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -52,19 +52,19 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPassword('MySecret');
         });
         await step('Verify password is hidden by default', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
         await step('Click the eye icon to show password', async () => {
             await loginPage.togglePasswordVisibility();
         });
         await step('Verify password is now visible as plain text', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'text');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'text');
         });
         await step('Click the eye icon again to hide password', async () => {
             await loginPage.togglePasswordVisibility();
         });
         await step('Verify password is hidden again', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveAttribute('type', 'password');
+            await expect(loginPage.passwordInput).toHaveAttribute('type', 'password');
         });
     });
 
@@ -253,7 +253,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPassword(`  ${TEST_PASSWORD}  `);
         });
         await step('Verify password input retains spaces exactly as entered', async () => {
-            await expect(loginPage.getPasswordInput()).toHaveValue(`  ${TEST_PASSWORD}  `);
+            await expect(loginPage.passwordInput).toHaveValue(`  ${TEST_PASSWORD}  `);
         });
     });
 
@@ -267,7 +267,7 @@ test.describe('Functional Tests', () => {
             await loginPage.fillPassword(TEST_PASSWORD);
         });
         await step('Press Enter on password field', async () => {
-            await loginPage.getPasswordInput().press('Enter');
+            await loginPage.passwordInput.press('Enter');
         });
         await step('Verify user is redirected to login-choice page', async () => {
             await expect(page).toHaveURL(/\/backoffice\/login-choice/);
@@ -280,15 +280,15 @@ test.describe('Functional Tests', () => {
     // =========================================
     test('TC_NO_0225: Verify tab order and focus indicator across interactive elements', async ({ loginPage, page }) => {
         await step('Verify tab progression is Email -> Password -> Sign In', async () => {
-            await loginPage.getEmailInput().click();
-            await expect(loginPage.getEmailInput()).toBeFocused();
+            await loginPage.emailInput.click();
+            await expect(loginPage.emailInput).toBeFocused();
             await page.keyboard.press('Tab');
-            await expect(loginPage.getPasswordInput()).toBeFocused();
+            await expect(loginPage.passwordInput).toBeFocused();
             await page.keyboard.press('Tab');
-            await expect(loginPage.getSignInButton()).toBeFocused();
+            await expect(loginPage.signInButton).toBeFocused();
         });
         await step('Verify focused Sign In button has visible focus style', async () => {
-            const focusShadow = await loginPage.getSignInButton().evaluate(el => getComputedStyle(el).boxShadow);
+            const focusShadow = await loginPage.signInButton.evaluate(el => getComputedStyle(el).boxShadow);
             expect(focusShadow).not.toBe('none');
         });
     });

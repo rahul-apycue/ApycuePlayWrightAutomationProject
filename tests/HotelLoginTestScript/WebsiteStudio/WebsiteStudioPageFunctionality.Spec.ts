@@ -38,13 +38,13 @@ test.describe('Hotel Website Studio Page', () => {
             await step('Click Generate Website and verify the hotel-confirmation card appears', async () => {
                 await studio.clickGenerateWebsite();
                 await expect(page).toHaveURL(/\/website\/studio\/chat/);
-                await expect(studio.getConfirmYesButton()).toBeVisible({ timeout: 15000 });
-                await expect(studio.getConfirmNoButton()).toBeVisible();
+                await expect(studio.confirmYesButton).toBeVisible({ timeout: 15000 });
+                await expect(studio.confirmNoButton).toBeVisible();
             });
 
             await step('Confirm the hotel identity with Yes and verify the template picker appears', async () => {
                 await studio.confirmHotelIdentity(true);
-                await expect(studio.getConfirmTemplateSelectionButton()).toBeVisible({ timeout: 15000 });
+                await expect(studio.confirmTemplateSelectionButton).toBeVisible({ timeout: 15000 });
             });
 
             await step('Confirm the (pre-selected) template', async () => {
@@ -56,9 +56,9 @@ test.describe('Hotel Website Studio Page', () => {
             });
 
             await step('Verify the website is generated and the Preview button appears', async () => {
-                await expect(studio.getSuccessHeading()).toBeVisible({ timeout: 540000 });
-                await expect(studio.getPreviewButton()).toBeVisible();
-                await expect(studio.getPreviewButton()).toBeEnabled();
+                await expect(studio.successHeading).toBeVisible({ timeout: 540000 });
+                await expect(studio.previewButton).toBeVisible();
+                await expect(studio.previewButton).toBeEnabled();
             });
         });
 
@@ -79,12 +79,12 @@ test.describe('Hotel Website Studio Page', () => {
             await step('Click Generate Website and verify the hotel-confirmation card appears', async () => {
                 await studio.clickGenerateWebsite();
                 await expect(page).toHaveURL(/\/website\/studio\/chat/);
-                await expect(studio.getConfirmYesButton()).toBeVisible({ timeout: 15000 });
+                await expect(studio.confirmYesButton).toBeVisible({ timeout: 15000 });
             });
 
             await step('Confirm the hotel identity with Yes and verify the template picker appears', async () => {
                 await studio.confirmHotelIdentity(true);
-                await expect(studio.getConfirmTemplateSelectionButton()).toBeVisible({ timeout: 15000 });
+                await expect(studio.confirmTemplateSelectionButton).toBeVisible({ timeout: 15000 });
             });
 
             await step('Explicitly select Template 3 and confirm the selection', async () => {
@@ -93,9 +93,9 @@ test.describe('Hotel Website Studio Page', () => {
             });
 
             await step('Verify the website is generated and the Preview button appears', async () => {
-                await expect(studio.getSuccessHeading()).toBeVisible({ timeout: 540000 });
-                await expect(studio.getPreviewButton()).toBeVisible();
-                await expect(studio.getPreviewButton()).toBeEnabled();
+                await expect(studio.successHeading).toBeVisible({ timeout: 540000 });
+                await expect(studio.previewButton).toBeVisible();
+                await expect(studio.previewButton).toBeEnabled();
             });
         });
 
@@ -111,16 +111,16 @@ test.describe('Hotel Website Studio Page', () => {
             await step('Click Generate Website and wait for the hotel-confirmation card', async () => {
                 await studio.clickGenerateWebsite();
                 await expect(page).toHaveURL(/\/website\/studio\/chat/);
-                await expect(studio.getConfirmNoButton()).toBeVisible({ timeout: 15000 });
+                await expect(studio.confirmNoButton).toBeVisible({ timeout: 15000 });
             });
 
             await step('Decline with No and verify the support-contact message is shown', async () => {
                 await studio.confirmHotelIdentity(false);
-                await expect(studio.getDeclineSupportMessage()).toBeVisible({ timeout: 10000 });
+                await expect(studio.declineSupportMessage).toBeVisible({ timeout: 10000 });
             });
 
             await step('Verify the template picker never appeared', async () => {
-                await expect(studio.getConfirmTemplateSelectionButton()).toHaveCount(0);
+                await expect(studio.confirmTemplateSelectionButton).toHaveCount(0);
             });
         });
     });

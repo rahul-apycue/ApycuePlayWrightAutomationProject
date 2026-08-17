@@ -11,7 +11,7 @@ test.describe('View Hotel - UI Tests', () => {
     // =========================================
     test('TC_NO_0181: Verify View Hotel page loads with correct heading', async ({ viewHotelPage }) => {
         await step('Verify "View Hotel" heading is visible', async () => {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
+            await expect(viewHotelPage.pageHeading).toBeVisible();
         });
     });
 
@@ -29,15 +29,13 @@ test.describe('View Hotel - UI Tests', () => {
     // TC_NO_0183 = Verify View Hotel page displays hotel list or empty state
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0183: Verify View Hotel page displays hotel list or empty state', async ({ page, viewHotelPage }) => {
-        await step('Wait for content to load', async () => {
-            await page.waitForTimeout(2000);
-        });
+    test('TC_NO_0183: Verify View Hotel page displays hotel list or empty state', async ({ viewHotelPage }) => {
         await step('Verify hotel list or empty state is displayed', async () => {
-            const hasList      = await viewHotelPage.getHotelList().isVisible().catch(() => false);
-            const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-            const pageLoaded   = await viewHotelPage.getPageHeading().isVisible().catch(() => false);
-            expect(hasList || hasNoResults || pageLoaded).toBeTruthy();
+            // A genuine either/or, asserted as a union rather than "...or the heading is visible",
+            // which the fixture's own navigation already guarantees and can never fail.
+            await expect(
+                viewHotelPage.hotelList.or(viewHotelPage.noResultsMessage).first(),
+            ).toBeVisible();
         });
     });
 
@@ -47,9 +45,8 @@ test.describe('View Hotel - UI Tests', () => {
     // =========================================
     test('TC_NO_0184: Verify search input is visible on View Hotel page', async ({ viewHotelPage }) => {
         await step('Verify search input is present on the page', async () => {
-            const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            expect(hasSearch !== undefined).toBeTruthy();
+            // Previously asserted `hasSearch !== undefined` — always true regardless of the page.
+            await expect(viewHotelPage.searchInput).toBeVisible();
         });
     });
 });

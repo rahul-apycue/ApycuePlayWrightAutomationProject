@@ -24,7 +24,7 @@ test.describe('Login Page', () => {
             });
             await step('Verify route is /backoffice/login-choice', async () => {
                 await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-                await expect(loginChoicePage.getPageHeading()).toBeVisible();
+                await expect(loginChoicePage.pageHeading).toBeVisible();
             });
         });
 
@@ -55,7 +55,7 @@ test.describe('Login Page', () => {
             await step('Click logout and verify login page route', async () => {
                 await loginChoicePage.clickLogout();
                 await expect(page).toHaveURL(/\/backoffice\/login/);
-                await expect(loginPage.getPageHeading()).toBeVisible();
+                await expect(loginPage.pageHeading).toBeVisible();
             });
         });
 

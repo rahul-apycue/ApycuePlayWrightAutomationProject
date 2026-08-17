@@ -1,4 +1,5 @@
 import { Page, Locator } from '@playwright/test';
+import { settleAfterSearch } from '../../shared/wait-utils';
 
 /**
  * Page Object Model for the Hotel-side Blog module (/website/blog) — one page with four
@@ -15,11 +16,11 @@ import { Page, Locator } from '@playwright/test';
 export class BlogPage {
     private page: Page;
 
-    private pageHeading: Locator;
-    private postsTabButton: Locator;
-    private categoryTabButton: Locator;
-    private authorsTabButton: Locator;
-    private automationTabButton: Locator;
+    readonly pageHeading: Locator;
+    readonly postsTabButton: Locator;
+    readonly categoryTabButton: Locator;
+    readonly authorsTabButton: Locator;
+    readonly automationTabButton: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -41,12 +42,6 @@ export class BlogPage {
     async waitForLoaded() {
         await this.pageHeading.waitFor({ state: 'visible', timeout: 20000 });
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getPostsTabButton() { return this.postsTabButton; }
-    getCategoryTabButton() { return this.categoryTabButton; }
-    getAuthorsTabButton() { return this.authorsTabButton; }
-    getAutomationTabButton() { return this.automationTabButton; }
 
     async openPostsTab() {
         await this.postsTabButton.click();
@@ -118,10 +113,12 @@ export class BlogPage {
 
     async searchPosts(query: string) {
         await this.postSearchInput().fill(query);
+        await settleAfterSearch(this.page, this.getPostCards());
     }
 
     async clearPostSearch() {
         await this.postSearchInput().fill('');
+        await settleAfterSearch(this.page, this.getPostCards());
     }
 
     getPostSearchInput() { return this.postSearchInput(); }

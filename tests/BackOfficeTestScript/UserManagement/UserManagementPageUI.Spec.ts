@@ -11,7 +11,7 @@ test.describe('User Management - UI Tests', () => {
     // =========================================
     test('TC_NO_0157: Verify User Management page loads with correct heading', async ({ userManagementPage }) => {
         await step('Verify "User Management" heading is visible', async () => {
-            await expect(userManagementPage.getPageHeading()).toBeVisible();
+            await expect(userManagementPage.pageHeading).toBeVisible();
         });
     });
 
@@ -32,10 +32,10 @@ test.describe('User Management - UI Tests', () => {
     test('TC_NO_0159: Verify User Management page displays user list or empty state', async ({ userManagementPage }) => {
         await step('Verify user table or no-results message is visible', async () => {
             await userManagementPage.waitForListContent(25000);
-            const hasTable = await userManagementPage.getUserTable().isVisible().catch(() => false);
+            const hasTable = await userManagementPage.userTable.isVisible().catch(() => false);
             const hasRows = await userManagementPage.getTableRows().count().then(c => c > 0).catch(() => false);
-            const hasNoResults = await userManagementPage.getNoResultsMessage().isVisible().catch(() => false);
-            const hasSummary = await userManagementPage.getUsersSummary().isVisible().catch(() => false);
+            const hasNoResults = await userManagementPage.noResultsMessage.isVisible().catch(() => false);
+            const hasSummary = await userManagementPage.usersSummary.isVisible().catch(() => false);
             expect(hasTable || hasRows || hasNoResults || hasSummary).toBeTruthy();
         });
     });
@@ -46,8 +46,8 @@ test.describe('User Management - UI Tests', () => {
     // =========================================
     test('TC_NO_0160: Verify search input is visible on User Management page', async ({ userManagementPage }) => {
         await step('Verify search input is present on the page', async () => {
-            const hasSearch = await userManagementPage.getSearchInput().isVisible().catch(() => false);
-            await expect(userManagementPage.getPageHeading()).toBeVisible();
+            const hasSearch = await userManagementPage.searchInput.isVisible().catch(() => false);
+            await expect(userManagementPage.pageHeading).toBeVisible();
             expect(hasSearch !== undefined).toBeTruthy();
         });
     });

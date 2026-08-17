@@ -1,6 +1,7 @@
 import { test, expect } from '../shared/fixtures';
 import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
 import { step } from '../../shared/step-logger';
+import { expectStillVisibleAfterSettle } from '../../../pages/shared/wait-utils';
 
 test.describe('Manage Hotels Page', () => {
 
@@ -12,15 +13,12 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // =========================================
     test('TC_NO_0154: Verify searching for an existing hotel returns results', async ({ manageHotelsPage }) => {
         await step('Search for a known hotel term', async () => {
-            const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await manageHotelsPage.searchHotel('hotel');
-                const hasResults = await manageHotelsPage.getTableRows().first().isVisible().catch(() => false);
-                const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-                expect(hasResults || hasNoResults).toBeTruthy();
-            } else {
-                await expect(manageHotelsPage.getPageHeading()).toBeVisible();
-            }
+            await expect(manageHotelsPage.searchInput).toBeVisible();
+            await manageHotelsPage.searchHotel('hotel');
+        });
+
+        await step('Verify at least one matching hotel is listed', async () => {
+            await expect(manageHotelsPage.getTableRows().first()).toBeVisible();
         });
     });
 
@@ -29,16 +27,15 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0155: Verify searching for a non-existent hotel shows no results', async ({ manageHotelsPage }) => {
+        const missingHotel = 'xyznonexistent99999';
+
         await step('Search for a non-existent hotel', async () => {
-            const hasSearch = await manageHotelsPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await manageHotelsPage.searchHotel('xyznonexistent99999');
-                const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasZeroRows = await manageHotelsPage.getTableRows().count().then(c => c === 0).catch(() => false);
-                expect(hasNoResults || hasZeroRows).toBeTruthy();
-            } else {
-                await expect(manageHotelsPage.getPageHeading()).toBeVisible();
-            }
+            await expect(manageHotelsPage.searchInput).toBeVisible();
+            await manageHotelsPage.searchHotel(missingHotel);
+        });
+
+        await step('Verify no row matches the searched term', async () => {
+            await expect(manageHotelsPage.getTableRows()).toHaveCount(0);
         });
     });
 
@@ -47,24 +44,23 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0301: Verify clicking a sortable header keeps table render stable', async ({ manageHotelsPage }) => {
-        await step('Click first sortable column header if available', async () => {
-            const rowCountBefore = await manageHotelsPage.getTableRows().count().catch(() => 0);
-            const headers = manageHotelsPage.getSortableHeaders();
-            const headerCount = await headers.count().catch(() => 0);
+        const rowCountBefore = await manageHotelsPage.getTableRows().count();
 
-            if (headerCount > 0) {
-                await headers.first().click({ force: true });
-                await headers.first().click({ force: true });
-            }
+        await step('Click the first sortable column header twice', async () => {
+            const header = manageHotelsPage.getSortableHeaders().first();
+            // Previously: if no sortable header was found, skip clicking it entirely and still
+            // assert only tautologies (`rowCountAfter >= 0` — count() can never be negative). A
+            // sortable header is this test's actual subject; require it to exist.
+            await expect(header).toBeVisible();
+            await header.click();
+            await header.click();
+        });
 
-            const rowCountAfter = await manageHotelsPage.getTableRows().count().catch(() => 0);
-            const hasTable = await manageHotelsPage.getHotelTable().isVisible().catch(() => false);
-            const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-
-            // Sort action should not break table rendering.
-            expect(hasTable || hasNoResults).toBeTruthy();
-            expect(rowCountAfter >= 0).toBeTruthy();
-            expect(rowCountBefore >= 0).toBeTruthy();
+        await step('Verify the table still renders with the same row count', async () => {
+            await expect(
+                manageHotelsPage.hotelTable.or(manageHotelsPage.noResultsMessage).first(),
+            ).toBeVisible();
+            await expect(manageHotelsPage.getTableRows()).toHaveCount(rowCountBefore);
         });
     });
 
@@ -74,11 +70,11 @@ test.describe('Manage Hotels - Functional Tests', () => {
     // =========================================
     test('TC_NO_0302: Verify deactivate control is available for at least one listed hotel', async ({ manageHotelsPage }) => {
         await step('Validate deactivate action visibility on hotel list', async () => {
-            await expect(manageHotelsPage.getHotelTable()).toBeVisible();
+            await expect(manageHotelsPage.hotelTable).toBeVisible();
 
             // Wait until table is not in skeleton-loading state.
             await expect.poll(async () => {
-                const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
+                const hasNoResults = await manageHotelsPage.noResultsMessage.isVisible().catch(() => false);
                 const bodyRows = manageHotelsPage.getTableBodyRows();
                 const rowCount = await bodyRows.count().catch(() => 0);
                 if (hasNoResults || rowCount === 0) {
@@ -89,15 +85,17 @@ test.describe('Manage Hotels - Functional Tests', () => {
                 return firstCellText.trim().length > 0;
             }, { timeout: 15000 }).toBeTruthy();
 
-            const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-            if (hasNoResults) {
-                await expect(manageHotelsPage.getNoResultsMessage()).toBeVisible();
-                return;
-            }
+            // Genuinely data-dependent: this test's subject (a deactivate control on some row)
+            // cannot exist if the shared hotel list is empty. Skipped with a reason rather than
+            // silently passing via a guard-and-return, so an empty list is visible in results
+            // instead of looking identical to "the check ran and passed".
+            test.skip(
+                await manageHotelsPage.noResultsMessage.isVisible(),
+                'Manage Hotels list is empty — no row exists to expose a deactivate control.',
+            );
 
             const bodyRows = manageHotelsPage.getTableBodyRows();
-            const rowCount = await bodyRows.count().catch(() => 0);
-            expect(rowCount > 0).toBeTruthy();
+            await expect(bodyRows.first()).toBeVisible();
 
             // Different builds expose deactivate via button, switch, or status toggle in row.
             const deactivateButtons = await manageHotelsPage.getDeactivateButtons().count().catch(() => 0);
@@ -234,8 +232,7 @@ test.describe('Manage Hotels - Functional Tests', () => {
 
             await step('Click Confirm Deactivation without picking a reason and verify it is rejected', async () => {
                 await manageHotelsPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(manageHotelsPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the hotel is still Active', async () => {
@@ -263,8 +260,7 @@ test.describe('Manage Hotels - Functional Tests', () => {
             await step('Leave the specify field empty, click Confirm Deactivation, and verify it is rejected', async () => {
                 await expect(manageHotelsPage.getSpecifyReasonInput()).toHaveValue('');
                 await manageHotelsPage.getConfirmDeactivationButton().click();
-                await page.waitForTimeout(1500);
-                await expect(manageHotelsPage.getDeactivateDialogHeading()).toBeVisible();
+                await expectStillVisibleAfterSettle(manageHotelsPage.getDeactivateDialogHeading());
             });
 
             await step('Dismiss the modal and verify the hotel is still Active', async () => {

@@ -153,8 +153,8 @@ test.describe('E2E — Hotel Login Search Flow', () => {
             await loginChoicePage.clickHotelLogin();
         });
         await step('Verify Hotel Search page loads', async () => {
-            await expect(hotelSearchPage.getPageHeading()).toBeVisible();
-            await expect(hotelSearchPage.getSearchInput()).toBeVisible();
+            await expect(hotelSearchPage.pageHeading).toBeVisible();
+            await expect(hotelSearchPage.searchInput).toBeVisible();
         });
         await step('Search by hotel code', async () => {
             await hotelSearchPage.searchHotel(SEARCH.hotelLogin.byCode);
@@ -177,13 +177,13 @@ test.describe('E2E — Hotel Login Search Flow', () => {
             await loginPage.goto();
             await loginPage.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
             await loginChoicePage.clickHotelLogin();
-            await expect(hotelSearchPage.getSearchInput()).toBeVisible();
+            await expect(hotelSearchPage.searchInput).toBeVisible();
         });
         await step('Search for a non-existent hotel', async () => {
             await hotelSearchPage.searchHotel(SEARCH.hotelLogin.nonExistent);
         });
         await step('Verify no results message is shown', async () => {
-            await expect(hotelSearchPage.getNoResultsMessage()).toBeVisible();
+            await expect(hotelSearchPage.noResultsMessage).toBeVisible();
         });
     });
 });
@@ -212,12 +212,11 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
 
         await step('Step 1 — Select first tenant from search results', async () => {
             await createHotelPage.getSearchResults().first().click();
-            await page.waitForTimeout(2000);
         });
 
         await step('Step 2 — Verify Hotel Google Search page loads', async () => {
             await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeVisible();
-            await expect(hotelGoogleSearch.getSearchInput()).toBeVisible();
+            await expect(hotelGoogleSearch.searchInput).toBeVisible();
             await expect(hotelGoogleSearch.getBackToTenantButton()).toBeVisible();
         });
 
@@ -232,12 +231,11 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
 
         await step('Step 2 — Select first hotel result', async () => {
             await hotelGoogleSearch.getSelectButtons().first().click();
-            await page.waitForTimeout(2000);
         });
 
         await step('Step 3 — Verify Hotel Onboarding Form loads', async () => {
-            await expect(hotelGoogleSearch.getSearchHotelHeading()).not.toBeVisible();
-            await expect(hotelOnboarding.getPageHeading()).toBeVisible();
+            await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeHidden();
+            await expect(hotelOnboarding.pageHeading).toBeVisible();
         });
 
         await step('Step 3 — Verify form fields are auto-filled from Google data', async () => {
@@ -259,7 +257,6 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
             await createHotelPage.searchTenant(SEARCH.tenant.valid);
             await expect(createHotelPage.getSearchResults().first()).toBeVisible();
             await createHotelPage.getSearchResults().first().click();
-            await page.waitForTimeout(2000);
             await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeVisible();
         });
         await step('Click "Back to Tenant Selection"', async () => {
@@ -267,7 +264,7 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
         });
         await step('Verify user is returned to Tenant Search section', async () => {
             await expect(createHotelPage.getSearchHeading()).toBeVisible();
-            await expect(createHotelPage.getSearchInput()).toBeVisible();
+            await expect(createHotelPage.searchInput).toBeVisible();
         });
     });
 
@@ -284,27 +281,16 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
             await createHotelPage.searchTenant(SEARCH.tenant.valid);
             await expect(createHotelPage.getSearchResults().first()).toBeVisible();
             await createHotelPage.getSearchResults().first().click();
-            await page.waitForTimeout(2000);
             await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeVisible();
         });
         await step('Click "Skip & Create Manually"', async () => {
             await hotelGoogleSearch.clickSkipCreateManually();
-            await page.waitForTimeout(2000);
         });
-        await step('Verify Hotel Onboarding Form loads', async () => {
-            const headingVisible = await hotelOnboarding.getPageHeading().isVisible().catch(() => false);
-            const hasNameInput   = await hotelOnboarding.getHotelNameInput().isVisible().catch(() => false);
-            expect(headingVisible || hasNameInput).toBeTruthy();
-        });
-        await step('Verify Hotel Name field is empty (no Google auto-fill)', async () => {
-            const hasNameInput = await hotelOnboarding.getHotelNameInput().isVisible().catch(() => false);
-            if (hasNameInput) {
-                const hotelName = await hotelOnboarding.getHotelNameInput().inputValue().catch(() => '');
-                expect(hotelName).toBe('');
-            } else {
-                // Form loaded but name input not found — skip field check, page is confirmed loaded above
-                expect(true).toBeTruthy();
-            }
+        await step('Verify Hotel Onboarding Form loads with an empty Hotel Name (no Google auto-fill)', async () => {
+            await expect(hotelOnboarding.pageHeading).toBeVisible();
+            // Previously: "if the name input isn't found, skip the check" via `expect(true)` — a
+            // literal tautology that always passed. The field asserted empty below must exist.
+            await expect(hotelOnboarding.getHotelNameInput()).toHaveValue('');
         });
     });
 
@@ -322,23 +308,15 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
         });
         await step('Click "Create New Tenant" button', async () => {
             await createHotelPage.clickCreateNewTenant();
-            await page.waitForTimeout(1000);
-        });
-        await step('Verify Create New Tenant form is visible', async () => {
-            const headingVisible = await createHotelPage.getCreateNewTenantHeading().isVisible().catch(() => false);
-            const inputVisible   = await createHotelPage.getTenantNameInput().isVisible().catch(() => false);
-            expect(headingVisible || inputVisible).toBeTruthy();
+            await expect(createHotelPage.getCreateNewTenantHeading()).toBeVisible();
+            await expect(createHotelPage.getTenantNameInput()).toBeVisible();
         });
         await step('Click Cancel button to dismiss the form', async () => {
-            const hasCancelBtn = await createHotelPage.getCancelButton().isVisible().catch(() => false);
-            if (hasCancelBtn) {
-                await createHotelPage.getCancelButton().click();
-                await page.waitForTimeout(500);
-            }
+            await expect(createHotelPage.getCancelButton()).toBeVisible();
+            await createHotelPage.getCancelButton().click();
         });
         await step('Verify Create New Tenant form is closed', async () => {
-            const formStillVisible = await createHotelPage.getCreateNewTenantHeading().isVisible().catch(() => false);
-            expect(formStillVisible).toBeFalsy();
+            await expect(createHotelPage.getCreateNewTenantHeading()).toBeHidden();
         });
         await step('Verify Tenant Search section is visible again', async () => {
             await expect(createHotelPage.getSearchHeading()).toBeVisible();
@@ -361,9 +339,9 @@ test.describe('E2E — Restricted User Permitted & Denied Access Flow', () => {
             await loginChoicePage.clickBackOfficeLogin();
         });
         await step('Verify admin-only menus are NOT visible', async () => {
-            await expect(dashboardPage.getCreateHotelMenu()).not.toBeVisible();
-            await expect(dashboardPage.getUserManagementMenu()).not.toBeVisible();
-            await expect(dashboardPage.getManageResellerMenu()).not.toBeVisible();
+            await expect(dashboardPage.getCreateHotelMenu()).toBeHidden();
+            await expect(dashboardPage.getUserManagementMenu()).toBeHidden();
+            await expect(dashboardPage.getManageResellerMenu()).toBeHidden();
         });
         await step('Verify permitted menus ARE visible', async () => {
             await expect(dashboardPage.getManageHotelsMenu()).toBeVisible();

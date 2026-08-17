@@ -10,7 +10,7 @@ test.describe('Manage Media - Navigation Tests', () => {
     // =========================================
     test('TC_NO_0412: Verify dashboard Manage Media menu navigates to /backoffice/manage-media', async ({ page, manageMediaPage }) => {
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expect(manageMediaPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0413 =====================
@@ -32,7 +32,7 @@ test.describe('Manage Media - Navigation Tests', () => {
         await page.reload();
         await manageMediaPage.waitForPageContent(25000);
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expect(manageMediaPage.pageHeading).toBeVisible();
     });
 });
 

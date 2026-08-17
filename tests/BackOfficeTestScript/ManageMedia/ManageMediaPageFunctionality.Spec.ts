@@ -11,15 +11,16 @@ test.describe('Manage Media - Functional Tests', () => {
     // =========================================
     test('TC_NO_0193: Verify search input returns media results when available', async ({ manageMediaPage }) => {
         await step('Search for media using a keyword', async () => {
-            const hasSearch = await manageMediaPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await manageMediaPage.searchMedia('image');
-                const hasResults = await manageMediaPage.getMediaItems().first().isVisible().catch(() => false);
-                const hasNoMedia = await manageMediaPage.getNoMediaMessage().isVisible().catch(() => false);
-                expect(hasResults || hasNoMedia).toBeTruthy();
-            } else {
-                await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            }
+            await expect(manageMediaPage.searchInput).toBeVisible();
+            await manageMediaPage.searchMedia('image');
+        });
+
+        await step('Verify the page shows either matching media or its empty state', async () => {
+            // A genuine either/or — this page's search results depend on which hotel/category is
+            // selected. Asserted as a union so it still fails when NEITHER renders.
+            await expect(
+                manageMediaPage.getMediaItems().or(manageMediaPage.noMediaMessage).first(),
+            ).toBeVisible();
         });
     });
 
@@ -34,7 +35,7 @@ test.describe('Manage Media - Functional Tests', () => {
         });
         await step('Verify user is still on Manage Media page after reload', async () => {
             await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
+            await expect(manageMediaPage.pageHeading).toBeVisible();
         });
     });
 
@@ -43,23 +44,17 @@ test.describe('Manage Media - Functional Tests', () => {
     // Priority   = High
     // =========================================
     test('TC_NO_0410: Verify selecting a hotel from search keeps Manage Media page stable', async ({ page, manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
-        await page.waitForTimeout(1200);
+        await manageMediaPage.hotelSearchInput.fill('Rudraksh');
+        await expect(manageMediaPage.visibleOptions.first()).toBeVisible();
 
-        const optionCount = await manageMediaPage.getVisibleOptions().count().catch(() => 0);
-        if (optionCount > 0) {
-            await manageMediaPage.getVisibleOptions().first().click();
-            await page.waitForTimeout(1200);
-        }
+        await manageMediaPage.visibleOptions.first().click();
+        // Selecting a hotel reveals the Category picker — that transition is the real signal.
+        await expect(manageMediaPage.getCategoryCombobox()).toBeVisible();
 
         await expect(page).toHaveURL(/\/backoffice\/manage-media/);
-        await expect(manageMediaPage.getPageHeading()).toBeVisible();
+        await expect(manageMediaPage.pageHeading).toBeVisible();
     });
 
     // ========== TC_NO_0411 =====================
@@ -67,19 +62,15 @@ test.describe('Manage Media - Functional Tests', () => {
     // Priority   = Medium
     // =========================================
     test('TC_NO_0411: Verify clearing hotel search does not break Manage Media page', async ({ page, manageMediaPage }) => {
-        const hasSearch = await manageMediaPage.getHotelSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(manageMediaPage.getPageHeading()).toBeVisible();
-            return;
-        }
+        await expect(manageMediaPage.hotelSearchInput).toBeVisible();
 
-        await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
-        await page.waitForTimeout(800);
-        await manageMediaPage.getHotelSearchInput().clear();
-        await expect(manageMediaPage.getHotelSearchInput()).toHaveValue('');
+        await manageMediaPage.hotelSearchInput.fill('Rudraksh');
+        await expect(manageMediaPage.hotelSearchInput).toHaveValue('Rudraksh');
+        await manageMediaPage.hotelSearchInput.clear();
+        await expect(manageMediaPage.hotelSearchInput).toHaveValue('');
 
-        const hasEmptyTitle = await manageMediaPage.getEmptySelectionTitle().isVisible().catch(() => false);
-        const hasGrid = await manageMediaPage.getMediaGrid().isVisible().catch(() => false);
+        const hasEmptyTitle = await manageMediaPage.emptySelectionTitle.isVisible().catch(() => false);
+        const hasGrid = await manageMediaPage.mediaGrid.isVisible().catch(() => false);
         expect(hasEmptyTitle || hasGrid).toBeTruthy();
     });
 
@@ -103,10 +94,10 @@ test.describe('Manage Media - Functional Tests', () => {
         );
 
         await step('Select the test hotel, a category, and a subcategory', async () => {
-            await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
-            await page.waitForTimeout(1200);
-            await manageMediaPage.getVisibleOptions().first().click();
-            await page.waitForTimeout(1500);
+            await manageMediaPage.hotelSearchInput.fill('Rudraksh');
+            await expect(manageMediaPage.visibleOptions.first()).toBeVisible();
+            await manageMediaPage.visibleOptions.first().click();
+            await expect(manageMediaPage.getCategoryCombobox()).toBeVisible();
             await manageMediaPage.selectCategoryAndSubcategory('Room Types', 'Club Room');
         });
 
@@ -150,10 +141,10 @@ test.describe('Manage Media - Functional Tests', () => {
         );
 
         await step('Select the test hotel, a category, and a subcategory', async () => {
-            await manageMediaPage.getHotelSearchInput().fill('Rudraksh');
-            await page.waitForTimeout(1200);
-            await manageMediaPage.getVisibleOptions().first().click();
-            await page.waitForTimeout(1500);
+            await manageMediaPage.hotelSearchInput.fill('Rudraksh');
+            await expect(manageMediaPage.visibleOptions.first()).toBeVisible();
+            await manageMediaPage.visibleOptions.first().click();
+            await expect(manageMediaPage.getCategoryCombobox()).toBeVisible();
             await manageMediaPage.selectCategoryAndSubcategory('Room Types', 'Deluxe Suite');
         });
 

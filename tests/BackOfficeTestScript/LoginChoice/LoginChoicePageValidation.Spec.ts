@@ -12,9 +12,9 @@ test.describe('Login Choice Page', () => {
         // =========================================
         test('TC_NO_0323: Verify login-choice page renders exactly three primary actions', async ({ page, adminAtLoginChoicePage, loginChoicePage }) => {
             await step('Verify Hotel Login, Back Office Login and Logout actions are visible', async () => {
-                await expect(loginChoicePage.getHotelLoginButton()).toBeVisible();
-                await expect(loginChoicePage.getBackOfficeButton()).toBeVisible();
-                await expect(loginChoicePage.getLogoutButton()).toBeVisible();
+                await expect(loginChoicePage.hotelLoginButton).toBeVisible();
+                await expect(loginChoicePage.backOfficeButton).toBeVisible();
+                await expect(loginChoicePage.logoutButton).toBeVisible();
             });
             await step('Verify no extra action buttons are shown in the choice card', async () => {
                 const allButtons = page.getByRole('button');
@@ -29,8 +29,8 @@ test.describe('Login Choice Page', () => {
         // =========================================
         test('TC_NO_0324: Verify keyboard Enter triggers Hotel Login navigation', async ({ adminAtLoginChoicePage, loginChoicePage, hotelSearchPage }) => {
             await step('Focus Hotel Login and press Enter', async () => {
-                await loginChoicePage.getHotelLoginButton().focus();
-                await loginChoicePage.getHotelLoginButton().press('Enter');
+                await loginChoicePage.hotelLoginButton.focus();
+                await loginChoicePage.hotelLoginButton.press('Enter');
             });
             await step('Verify Hotel Search page is opened', async () => {
                 await expect(hotelSearchPage.getPageHeading()).toBeVisible();
@@ -45,8 +45,8 @@ test.describe('Login Choice Page', () => {
         test('TC_NO_0325: Verify keyboard Space triggers Back Office Login navigation', async ({ page, adminAtLoginChoicePage, loginChoicePage }) => {
             const dashboardPage = new DashboardPage(page);
             await step('Focus Back Office Login and press Space', async () => {
-                await loginChoicePage.getBackOfficeButton().focus();
-                await loginChoicePage.getBackOfficeButton().press(' ');
+                await loginChoicePage.backOfficeButton.focus();
+                await loginChoicePage.backOfficeButton.press(' ');
             });
             await step('Verify dashboard route/heading is loaded', async () => {
                 await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
@@ -60,7 +60,7 @@ test.describe('Login Choice Page', () => {
         // =========================================
         test('TC_NO_0326: Verify rapid repeated clicks on Hotel Login do not break navigation', async ({ adminAtLoginChoicePage, loginChoicePage, hotelSearchPage }) => {
             await step('Double click Hotel Login quickly', async () => {
-                await loginChoicePage.getHotelLoginButton().dblclick();
+                await loginChoicePage.hotelLoginButton.dblclick();
             });
             await step('Verify app still resolves to Hotel Search page', async () => {
                 await expect(hotelSearchPage.getPageHeading()).toBeVisible();
@@ -77,12 +77,12 @@ test.describe('Login Choice Page', () => {
                 await page.reload();
             });
             await step('Verify action buttons remain visible and enabled', async () => {
-                await expect(loginChoicePage.getHotelLoginButton()).toBeVisible();
-                await expect(loginChoicePage.getBackOfficeButton()).toBeVisible();
-                await expect(loginChoicePage.getLogoutButton()).toBeVisible();
-                await expect(loginChoicePage.getHotelLoginButton()).toBeEnabled();
-                await expect(loginChoicePage.getBackOfficeButton()).toBeEnabled();
-                await expect(loginChoicePage.getLogoutButton()).toBeEnabled();
+                await expect(loginChoicePage.hotelLoginButton).toBeVisible();
+                await expect(loginChoicePage.backOfficeButton).toBeVisible();
+                await expect(loginChoicePage.logoutButton).toBeVisible();
+                await expect(loginChoicePage.hotelLoginButton).toBeEnabled();
+                await expect(loginChoicePage.backOfficeButton).toBeEnabled();
+                await expect(loginChoicePage.logoutButton).toBeEnabled();
             });
         });
 
@@ -92,12 +92,12 @@ test.describe('Login Choice Page', () => {
         // =========================================
         test('TC_NO_0328: Verify Tab order cycles through Hotel Login, Back Office Login, and Logout', async ({ page, adminAtLoginChoicePage, loginChoicePage }) => {
             await step('Validate keyboard tab progression across login-type actions', async () => {
-                await loginChoicePage.getHotelLoginButton().focus();
-                await expect(loginChoicePage.getHotelLoginButton()).toBeFocused();
+                await loginChoicePage.hotelLoginButton.focus();
+                await expect(loginChoicePage.hotelLoginButton).toBeFocused();
                 await page.keyboard.press('Tab');
-                await expect(loginChoicePage.getBackOfficeButton()).toBeFocused();
+                await expect(loginChoicePage.backOfficeButton).toBeFocused();
                 await page.keyboard.press('Tab');
-                await expect(loginChoicePage.getLogoutButton()).toBeFocused();
+                await expect(loginChoicePage.logoutButton).toBeFocused();
             });
         });
     });

@@ -25,7 +25,7 @@ test.describe('Login Page', () => {
             });
             await step('Verify login does not succeed when email is missing', async () => {
                 await expect(page).toHaveURL(/\/backoffice\/login/);
-                await expect(loginPage.getPageHeading()).toBeVisible();
+                await expect(loginPage.pageHeading).toBeVisible();
             });
         });
 
@@ -40,7 +40,7 @@ test.describe('Login Page', () => {
             });
             await step('Verify login does not succeed when password is missing', async () => {
                 await expect(page).toHaveURL(/\/backoffice\/login/);
-                await expect(loginPage.getPageHeading()).toBeVisible();
+                await expect(loginPage.pageHeading).toBeVisible();
             });
         });
 
@@ -55,7 +55,7 @@ test.describe('Login Page', () => {
                 await loginPage.clickSignIn();
             });
             await step('Verify email validity is false and page does not navigate', async () => {
-                const emailValid = await loginPage.getEmailInput().evaluate((el: HTMLInputElement) => el.checkValidity());
+                const emailValid = await loginPage.emailInput.evaluate((el: HTMLInputElement) => el.checkValidity());
                 expect(emailValid).toBeFalsy();
                 await expect(page).toHaveURL(/\/backoffice\/login/);
             });
@@ -84,12 +84,12 @@ test.describe('Login Page', () => {
             const longEmail = `${'a'.repeat(220)}@example.com`;
             await step('Fill very long email and verify field accepts input safely', async () => {
                 await loginPage.fillEmail(longEmail);
-                const stored = await loginPage.getEmailInput().inputValue();
+                const stored = await loginPage.emailInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
             });
             await step('Verify critical controls remain visible', async () => {
-                await expect(loginPage.getPasswordInput()).toBeVisible();
-                await expect(loginPage.getSignInButton()).toBeVisible();
+                await expect(loginPage.passwordInput).toBeVisible();
+                await expect(loginPage.signInButton).toBeVisible();
                 await expect(page).toHaveURL(/\/backoffice\/login/);
             });
         });
@@ -104,7 +104,7 @@ test.describe('Login Page', () => {
                 await loginPage.fillPassword(specialPassword);
             });
             await step('Verify exact password string is retained in input value', async () => {
-                await expect(loginPage.getPasswordInput()).toHaveValue(specialPassword);
+                await expect(loginPage.passwordInput).toHaveValue(specialPassword);
             });
         });
 

@@ -50,7 +50,7 @@ test.describe('Task Status - Functional Tests', () => {
         });
         await step('Verify user is still on Task Status page after reload', async () => {
             await expect(page).toHaveURL(/\/backoffice\/task-status/);
-            const headingVisible = await taskStatusPage.getPageHeading().isVisible().catch(() => false);
+            const headingVisible = await taskStatusPage.pageHeading.isVisible().catch(() => false);
             const urlCorrect     = page.url().includes('/backoffice/task-status');
             expect(headingVisible || urlCorrect).toBeTruthy();
         });
@@ -65,13 +65,13 @@ test.describe('Task Status - Functional Tests', () => {
             await page.waitForTimeout(1500);
         });
         await step('Check if Refresh button is available', async () => {
-            const hasRefresh = await taskStatusPage.getRefreshButton().isVisible().catch(() => false);
+            const hasRefresh = await taskStatusPage.refreshButton.isVisible().catch(() => false);
             if (hasRefresh) {
-                await taskStatusPage.getRefreshButton().click();
+                await taskStatusPage.refreshButton.click();
                 await page.waitForTimeout(1000);
                 await expect(page).toHaveURL(/\/backoffice\/task-status/);
             }
-            const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
+            const pageLoaded = await taskStatusPage.pageHeading.isVisible().catch(() => false) ||
                                page.url().includes('/backoffice/task-status');
             expect(pageLoaded).toBeTruthy();
         });
@@ -86,15 +86,15 @@ test.describe('Task Status - Functional Tests', () => {
             await page.waitForTimeout(1500);
         });
         await step('Apply status filter if available', async () => {
-            const hasFilter = await taskStatusPage.getStatusFilterDropdown().isVisible().catch(() => false);
+            const hasFilter = await taskStatusPage.statusFilterDropdown.isVisible().catch(() => false);
             if (hasFilter) {
-                await taskStatusPage.getStatusFilterDropdown().click();
+                await taskStatusPage.statusFilterDropdown.click();
                 await page.waitForTimeout(500);
                 await page.keyboard.press('ArrowDown');
                 await page.keyboard.press('Enter');
                 await page.waitForTimeout(1000);
             }
-            const pageLoaded = await taskStatusPage.getPageHeading().isVisible().catch(() => false) ||
+            const pageLoaded = await taskStatusPage.pageHeading.isVisible().catch(() => false) ||
                                page.url().includes('/backoffice/task-status');
             expect(pageLoaded).toBeTruthy();
         });

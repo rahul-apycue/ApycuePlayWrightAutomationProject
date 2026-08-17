@@ -29,7 +29,7 @@ test.describe('Hotel Website Builder Page', () => {
         // =========================================
         test('TC_NO_0699: Verify direct URL access to /website/builder loads the page for an authenticated user', async ({ page, websiteBuilderPage: builder }) => {
             await expect(page).toHaveURL(/\/website\/builder/);
-            await expect(builder.getPageHeading()).toBeVisible();
+            await expect(builder.pageHeading).toBeVisible();
         });
     });
 

@@ -7,16 +7,16 @@ import { Page, Locator } from '@playwright/test';
  * equivalent; callers fill that separately after calling fillPartnerForm.
  */
 export interface PartnerFormPageObject {
-    getBusinessNameInput(): Locator;
-    getContactNameInput(): Locator;
-    getEmailInput(): Locator;
-    getPhoneInput(): Locator;
-    getWebsiteInput(): Locator;
-    getFullAddressInput(): Locator;
-    getCountryCombobox(): Locator;
+    businessNameInput: Locator;
+    contactNameInput: Locator;
+    emailInput: Locator;
+    phoneInput: Locator;
+    websiteInput: Locator;
+    fullAddressInput: Locator;
+    countryCombobox: Locator;
     selectComboboxOption(combobox: Locator, optionText: string): Promise<void>;
-    getStateInput(): Locator;
-    getZipCodeInput(): Locator;
+    stateInput: Locator;
+    zipCodeInput: Locator;
 }
 
 export type PartnerFormData = {
@@ -32,17 +32,17 @@ export type PartnerFormData = {
 };
 
 export async function fillPartnerForm(pageObj: PartnerFormPageObject, data: PartnerFormData) {
-    await pageObj.getBusinessNameInput().fill(data.businessName);
-    await pageObj.getContactNameInput().fill(data.contactName);
-    await pageObj.getEmailInput().fill(data.email);
-    await pageObj.getPhoneInput().fill(data.phone);
-    await pageObj.getWebsiteInput().fill(data.website);
-    await pageObj.getFullAddressInput().fill(data.fullAddress);
-    if (await pageObj.getCountryCombobox().isVisible().catch(() => false)) {
-        await pageObj.selectComboboxOption(pageObj.getCountryCombobox(), data.country);
+    await pageObj.businessNameInput.fill(data.businessName);
+    await pageObj.contactNameInput.fill(data.contactName);
+    await pageObj.emailInput.fill(data.email);
+    await pageObj.phoneInput.fill(data.phone);
+    await pageObj.websiteInput.fill(data.website);
+    await pageObj.fullAddressInput.fill(data.fullAddress);
+    if (await pageObj.countryCombobox.isVisible().catch(() => false)) {
+        await pageObj.selectComboboxOption(pageObj.countryCombobox, data.country);
     }
-    await pageObj.getStateInput().fill(data.state);
-    await pageObj.getZipCodeInput().fill(data.zipCode);
+    await pageObj.stateInput.fill(data.state);
+    await pageObj.zipCodeInput.fill(data.zipCode);
 }
 
 /**

@@ -73,7 +73,7 @@ test.describe('Security Tests', () => {
     test('TC_NO_0473: Verify unauthenticated users can access the forgot-password page without being redirected', async ({ forgotPasswordPage, page }) => {
         await step('Verify page loads directly without redirecting to a login/auth wall', async () => {
             await expect(page).toHaveURL(/\/forgot-password/);
-            await expect(forgotPasswordPage.getPageHeading()).toBeVisible();
+            await expect(forgotPasswordPage.pageHeading).toBeVisible();
         });
     });
 
@@ -105,11 +105,12 @@ test.describe('Security Tests', () => {
 
         await step('Enter XSS payload in username field and submit', async () => {
             await forgotPasswordPage.submit('<script>alert(1)</script>', ADMIN_PROPERTY_CODE);
+            // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: proving a negative (dialog did not fire)
             await page.waitForTimeout(2000);
         });
         await step('Verify no JS alert dialog was triggered and page remains stable', async () => {
             expect(dialogAppeared).toBeFalsy();
-            await expect(forgotPasswordPage.getVerifyButton()).toBeVisible();
+            await expect(forgotPasswordPage.verifyButton).toBeVisible();
         });
     });
 
@@ -139,7 +140,7 @@ test.describe('Security Tests', () => {
         await step('Verify the generic verification-failed message is shown (no deactivation-status leak) and the email confirmation step is never reached', async () => {
             const shown = await waitForToastMessage(page, /Verification failed|Invalid username or hotel code/i);
             expect(shown).toBeTruthy();
-            await expect(forgotPasswordPage.getEmailConfirmInput()).not.toBeVisible();
+            await expect(forgotPasswordPage.emailConfirmInput).not.toBeVisible();
             await expect(page).toHaveURL(/\/forgot-password/);
         });
     });

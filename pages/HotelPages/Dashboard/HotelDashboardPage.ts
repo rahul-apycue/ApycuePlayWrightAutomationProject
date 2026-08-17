@@ -8,13 +8,13 @@ import { Page, Locator } from '@playwright/test';
 export class HotelDashboardPage {
     private page: Page;
 
-    private avatarButton: Locator;
-    private logoutMenuItem: Locator;
-    private changePasswordMenuItem: Locator;
-    private websiteMenuButton: Locator;
-    private websiteStudioSubmenuLink: Locator;
-    private websiteBuilderSubmenuLink: Locator;
-    private blogSubmenuLink: Locator;
+    readonly avatarButton: Locator;
+    readonly logoutMenuItem: Locator;
+    readonly changePasswordMenuItem: Locator;
+    readonly websiteMenuButton: Locator;
+    readonly websiteStudioSubmenuLink: Locator;
+    readonly websiteBuilderSubmenuLink: Locator;
+    readonly blogSubmenuLink: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -59,11 +59,4 @@ export class HotelDashboardPage {
         await this.blogSubmenuLink.click();
     }
 
-    getAvatarButton() { return this.avatarButton; }
-    getLogoutMenuItem() { return this.logoutMenuItem; }
-    getChangePasswordMenuItem() { return this.changePasswordMenuItem; }
-    getWebsiteMenuButton() { return this.websiteMenuButton; }
-    getWebsiteStudioSubmenuLink() { return this.websiteStudioSubmenuLink; }
-    getWebsiteBuilderSubmenuLink() { return this.websiteBuilderSubmenuLink; }
-    getBlogSubmenuLink() { return this.blogSubmenuLink; }
 }

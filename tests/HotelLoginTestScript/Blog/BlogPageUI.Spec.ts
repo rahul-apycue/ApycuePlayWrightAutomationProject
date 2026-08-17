@@ -143,9 +143,11 @@ test.describe('Hotel Blog Page', () => {
             // =========================================
             test('TC_NO_0741: Verify enabling the toggle reveals the schedule fields and disabling hides them again', async ({ page, blogAutomationPage }) => {
                 const wasEnabled = await blogAutomationPage.isAutomationEnabled();
+                // eslint-disable-next-line playwright/no-conditional-in-test -- pre-test cleanup to reach a known starting state, not a hedge on the assertions below
                 if (wasEnabled) {
                     await blogAutomationPage.toggleAutomation();
-                    await page.waitForTimeout(500);
+                    // eslint-disable-next-line playwright/no-conditional-expect -- pre-test cleanup, not a hedge; see comment above
+                    await expect(page.getByText('Frequency', { exact: true })).toHaveCount(0);
                 }
 
                 await step('Enable and verify schedule fields appear', async () => {

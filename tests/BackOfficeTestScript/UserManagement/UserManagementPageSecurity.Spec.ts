@@ -22,6 +22,7 @@ async function detectLoginValidationMessage(page: Page, timeoutMs = 12000): Prom
             return true;
         }
 
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- poll interval inside a bounded retry loop, not a hedge
         await page.waitForTimeout(250);
     }
 
