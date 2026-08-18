@@ -121,10 +121,10 @@ test.describe('User Management - Functional Tests', () => {
             await expect(userManagementPage.formSaveChangesButton).toBeVisible();
         });
 
-        // Removed here: three `await getXHeading().isVisible().catch(() => false);` lines whose
-        // results were discarded. They asserted nothing and could not fail.
-        // TODO(verify-live): confirm whether Basic Information / Hotel Access / Module Access
-        // headings always render on this form; if so, assert them above.
+        // Confirmed live 2026-08-18: "Basic Information" / "Hotel Access" / "Module Access"
+        // section headings don't render on EITHER the Edit or Create form — checked both. Their
+        // locators never matched anything real to begin with; removed from the page object
+        // entirely rather than left as dead code nothing could ever assert against.
     });
 
     // ========== TC_NO_0375 =====================
@@ -169,13 +169,10 @@ test.describe('User Management - Functional Tests', () => {
             await userManagementPage.lastNameInput.fill(testUser.lastName);
             await userManagementPage.emailInput.fill(testUser.email);
 
-            // TODO(verify-live): confirm whether Username is ALWAYS auto-generated from the name.
-            // If it is, this branch can go and the field can simply be asserted non-empty.
-            const autoUsername = (await userManagementPage.usernameInput.inputValue()).trim();
-            // eslint-disable-next-line playwright/no-conditional-in-test -- see TODO above
-            if (!autoUsername) {
-                await userManagementPage.usernameInput.fill(testUser.username);
-            }
+            // Confirmed live 2026-08-18: Username is always auto-generated from First+Last Name
+            // (pattern "firstname.lastname", lowercased) as soon as both fields are filled — no
+            // manual fill ever needed. Asserted directly instead of the old fill-if-empty branch.
+            await expect(userManagementPage.usernameInput).not.toHaveValue('');
 
             const createHotelAccess = userManagementPage.getModuleAccessCheckbox('Create Hotel');
             const manageHotelAccess = userManagementPage.getModuleAccessCheckbox('Manage Hotel');
@@ -268,11 +265,8 @@ test.describe('User Management - Functional Tests', () => {
             await userManagementPage.firstNameInput.fill(testUser.firstName);
             await userManagementPage.lastNameInput.fill(testUser.lastName);
             await userManagementPage.emailInput.fill(testUser.email);
-            const autoUsername = (await userManagementPage.usernameInput.inputValue()).trim();
-            // eslint-disable-next-line playwright/no-conditional-in-test -- see TC_NO_0376's TODO
-            if (!autoUsername) {
-                await userManagementPage.usernameInput.fill(testUser.username);
-            }
+            // Username auto-generates from First+Last Name — see TC_NO_0376's comment.
+            await expect(userManagementPage.usernameInput).not.toHaveValue('');
             await userManagementPage.formCreateUserButton.click();
             await expect(page).toHaveURL(/\/backoffice\/users/, { timeout: 20000 });
             await userManagementPage.waitForListContent(25000);

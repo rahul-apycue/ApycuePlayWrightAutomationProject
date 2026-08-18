@@ -64,9 +64,17 @@ export async function expectStillVisibleAfterSettle(
  * This is a real, load-bearing wait, not a hedge: reloading immediately after such a click risks
  * a genuine race against the save request. It is centralized here, instead of scattered as
  * inline magic-number sleeps at each call site, so the timing assumption is documented once.
- * TODO(verify-live): check whether these actions actually emit a toast/response Blog's page
- * object could wait on instead (`page.waitForResponse` or a toast locator) — if so, replace
- * this with a real signal and delete the sleep entirely.
+ *
+ * Confirmed live 2026-08-18: these DO fire an identifiable GraphQL mutation with a real 200
+ * response (e.g. the Feature-star toggle fires `PinBlogPost`, followed by `GetBlogPosts`
+ * refetches) — a real `page.waitForResponse()` wait is genuinely possible here, this isn't a
+ * dead end. NOT swapped in yet: each of the ~5 distinct mutations this function covers
+ * (feature toggle, publish/unpublish, automation save, etc.) needs its own operation name
+ * checked, and `waitForResponse()` must be set up BEFORE the triggering click fires (a real
+ * `Promise.all([waitForResponse(...), click()])` race) — none of that exists yet, so a caller
+ * calling this AFTER their own click, as today, would need restructuring too. That's a real,
+ * separate refactor across the Blog page object's mutation methods, not a one-line swap — scoped
+ * out here rather than attempted piecemeal.
  */
 export async function waitForMutationToSettle(page: Page, settleMs = 1000): Promise<void> {
     // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate: no completion signal exists yet, see TODO above
@@ -83,9 +91,14 @@ export async function waitForMutationToSettle(page: Page, settleMs = 1000): Prom
  * call sites; this consolidates that single timing assumption into one place that at least
  * *verifies* the result set settled, and throws when it never does.
  *
- * TODO(verify-live): once a session is available, check whether these pages render a skeleton or
- * fire an identifiable GraphQL request on search. Either would let this become a real wait
- * (waitForResponse / skeleton hidden) instead of a stability poll.
+ * Confirmed live 2026-08-18: no skeleton, but each list page's search DOES fire an identifiable
+ * GraphQL query (e.g. Manage Hotels' is `ListHotelsForBackoffice`) — a real `page.waitForResponse()`
+ * wait is genuinely possible. NOT swapped in: every call site here fills the search box FIRST and
+ * calls this function AFTER, so `waitForResponse()` set up at that point risks missing a response
+ * that already arrived (needs a `Promise.all([waitForResponse(...), fill()])` race set up before
+ * the fill, one restructure per list page since each has its own operation name to match). A
+ * real, separate refactor across five page objects' search methods, not a one-line swap here —
+ * scoped out rather than attempted piecemeal.
  */
 export async function settleAfterSearch(
     page: Page,

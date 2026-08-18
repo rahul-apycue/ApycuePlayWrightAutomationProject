@@ -38,9 +38,6 @@ export class UserManagementPage extends ListPageBase {
     readonly formCreateUserButton: Locator;
     readonly formSaveChangesButton: Locator;
     readonly formSubmitButton: Locator;
-    readonly basicInformationHeading: Locator;
-    readonly hotelAccessHeading: Locator;
-    readonly moduleAccessHeading: Locator;
     readonly usernameReadonlyHint: Locator;
 
     constructor(page: Page) {
@@ -69,9 +66,9 @@ export class UserManagementPage extends ListPageBase {
         this.formCreateUserButton = page.locator('form').getByRole('button', { name: /^Create User$/i }).first();
         this.formSaveChangesButton = page.locator('form').getByRole('button', { name: /^Save Changes$/i }).first();
         this.formSubmitButton = page.locator('form').getByRole('button', { name: /^(Create User|Save Changes)$/i }).first();
-        this.basicInformationHeading = page.getByRole('heading', { name: /Basic Information/i }).first();
-        this.hotelAccessHeading = page.getByRole('heading', { name: /Hotel Access/i }).first();
-        this.moduleAccessHeading = page.getByRole('heading', { name: /Module Access/i }).first();
+        // "Basic Information" / "Hotel Access" / "Module Access" section-heading locators were
+        // here previously but never matched anything real on either the Create or Edit form
+        // (confirmed live 2026-08-18) — removed rather than left as dead code.
         this.usernameReadonlyHint = page.getByText(/Username cannot be changed after creation/i).first();
     }
 

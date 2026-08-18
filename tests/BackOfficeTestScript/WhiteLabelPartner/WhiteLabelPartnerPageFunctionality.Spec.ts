@@ -15,7 +15,11 @@ test.describe('White Label Partner - Functional Tests', () => {
     test('TC_NO_0177: Verify searching for an existing partner returns results', async ({ whiteLabelPartnerPage }) => {
         await step('Search for a known partner name', async () => {
             await expect(whiteLabelPartnerPage.searchInput).toBeVisible();
-            await whiteLabelPartnerPage.searchPartner('partner');
+            // Confirmed live 2026-08-18: real partner names all follow "QA White Label <digits>"
+            // (checked the first 20 real rows) — the literal word "partner" never appears in any
+            // of them, so this search was guaranteed to return zero results regardless of the
+            // app's behavior. "White Label" is a substring of every real entry.
+            await whiteLabelPartnerPage.searchPartner('White Label');
         });
 
         await step('Verify at least one matching partner is listed', async () => {

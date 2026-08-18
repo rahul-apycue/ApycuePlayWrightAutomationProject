@@ -117,14 +117,13 @@ test.describe('Create Hotel - Validation Tests', () => {
         await ctx.hotelOnboarding.getCityInput().fill(createHotelData.city);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
-        // TODO(verify-live): confirm whether State/Province renders for every Country choice, or
-        // only some — if it's unconditional, drop this branch and assert it directly.
-        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch, not a hedge; both paths assert below
-        if (await ctx.hotelOnboarding.getStateInput().isVisible()) {
-            await ctx.hotelOnboarding.getStateInput().clear();
-            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
-            await expect(ctx.hotelOnboarding.getStateInput()).toHaveValue('');
-        }
+        // Confirmed live 2026-08-18: State/Province renders unconditionally regardless of
+        // Country — checked India, United States, United Arab Emirates, Singapore, and United
+        // Kingdom (including two without a real "state" concept), all five showed it. Asserted
+        // directly, no UI-variant branch.
+        await expect(ctx.hotelOnboarding.getStateInput()).toBeVisible();
+        await ctx.hotelOnboarding.getStateInput().clear();
+        await expect(ctx.hotelOnboarding.getStateInput()).toHaveValue('');
 
         await expect(ctx.hotelOnboarding.getSubmitButton()).toBeVisible();
     });
@@ -206,25 +205,22 @@ test.describe('Create Hotel - Validation Tests', () => {
         const ctx = buildCreateHotelContext(page);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
-        // TODO(verify-live): confirm which of these two variants (free-text combobox vs native
-        // select) this build actually renders, then delete the branch this test doesn't need.
+        // Confirmed live 2026-08-18: Timezone is always the free-text combobox variant (a real
+        // <input>, never a native <select>) — the getTimezoneSelect() branch this used to fall
+        // back to is dead code, removed. Selecting Country=India also auto-populates it with
+        // "Asia/Kolkata" immediately, with no further selection needed — confirmed the value was
+        // already set before this test does anything else, hence the pre-filled check below
+        // rather than assuming a manual pick is always required.
         const timezoneTextbox = page.getByLabel(/Timezone/i).first();
-        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch; both paths assert below
-        if (await timezoneTextbox.isVisible()) {
-            const initial = (await timezoneTextbox.inputValue()).trim();
-            // eslint-disable-next-line playwright/no-conditional-in-test -- avoids re-selecting when a default is already pre-filled; the assertion after this block always runs
-            if (!initial) {
-                await timezoneTextbox.click();
-                const option = page.getByRole('option', { name: /Asia\/Kolkata|IST/i }).first();
-                await option.click();
-            }
-            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
-            await expect(timezoneTextbox).toHaveValue(/Asia\/Kolkata|IST/i);
-        } else {
-            await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getTimezoneSelect(), 'Asia/Kolkata');
-            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch; see comment above
-            await expect(ctx.hotelOnboarding.getTimezoneSelect()).toContainText(/Asia\/Kolkata|IST/i);
+        await expect(timezoneTextbox).toBeVisible();
+        const initial = (await timezoneTextbox.inputValue()).trim();
+        // eslint-disable-next-line playwright/no-conditional-in-test -- avoids re-selecting when the auto-fill already set a value; the real assertion below always runs regardless
+        if (!initial) {
+            await timezoneTextbox.click();
+            const option = page.getByRole('option', { name: /Asia\/Kolkata|IST/i }).first();
+            await option.click();
         }
+        await expect(timezoneTextbox).toHaveValue(/Asia\/Kolkata|IST/i);
     });
 });
 
@@ -313,19 +309,11 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
 
-        // TODO(verify-live): confirm whether whitespace-only is trimmed and treated as empty
-        // (button stays disabled) or accepted as a literal query (button enables and a search
-        // fires) — then replace this branch with the single real assertion.
+        // Confirmed live 2026-08-18: whitespace-only is treated as effectively empty for
+        // validation purposes — the input itself doesn't visually trim it, but the Search button
+        // stays disabled exactly as it does for a truly empty query. One deterministic outcome.
         await ctx.hotelGoogleSearch.getSearchInput().fill('     ');
-        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch pending live verification (see TODO)
-        if (await ctx.hotelGoogleSearch.getSearchButton().isEnabled()) {
-            await ctx.hotelGoogleSearch.getSearchButton().click();
-            // eslint-disable-next-line playwright/no-conditional-expect -- genuine UI-variant branch pending live verification; see TODO above
-            await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
-        } else {
-            // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
-            await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
-        }
+        await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 });

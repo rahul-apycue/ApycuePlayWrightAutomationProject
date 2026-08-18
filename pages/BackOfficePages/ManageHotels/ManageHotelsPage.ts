@@ -27,10 +27,14 @@ export class ManageHotelsPage extends ReasonModalListPageBase {
         super(page, 'Hotel');
 
         this.pageHeading = page.getByRole('heading', { name: /Manage Hotels/i });
-        // NOTE: the list page has two search boxes ("Hotel Name" and "Hotel Code"), both
-        // placeholder-matched by /search/i — this locator is ambiguous between them and only
-        // resolves via getByPlaceholder's partial match on whichever one is queried elsewhere.
-        this.searchInput = page.getByPlaceholder(/search/i);
+        // Confirmed live 2026-08-18: the list page has two search boxes ("Hotel Name" and "Hotel
+        // Code"), both placeholder-matched by /search/i ("Search by name..." / "Search by
+        // code..."). getByPlaceholder(/search/i) resolves to BOTH and throws a strict-mode
+        // violation the instant anything (e.g. toBeVisible()) tries to act on it directly — this
+        // was the real cause of TC_NO_0154/0155's "strict mode violation: resolved to 2
+        // elements" failures, not a timing/parallel-load issue (100% reproducible, not flaky).
+        // Scoped by accessible name instead, matching hotelCodeSearchInput's own pattern below.
+        this.searchInput = page.getByRole('textbox', { name: 'Hotel Name' });
         this.hotelCodeSearchInput = page.getByRole('textbox', { name: 'Hotel Code' });
         // Confirmed live 2026-08-17: a real <table> element (shadcn/ui's Table component,
         // class "w-full caption-bottom text-sm"), not a role="table"/class-substring stand-in.
@@ -150,9 +154,21 @@ export class ManageHotelsPage extends ReasonModalListPageBase {
         return this.page.getByRole('heading', { name: /Edit Hotel|Update Hotel|Edit/i });
     }
 
-    /** Broader than getDialog() — also matches non-role="dialog" open panels (data-state="open"), for builds that render Edit as a side panel instead of a modal. */
+    /**
+     * The open Edit dialog's content panel.
+     *
+     * Confirmed live 2026-08-17: this was previously `locator('[role="dialog"], [data-state="open"]').first()`,
+     * intended to also catch non-role="dialog" panels for hypothetical alternate builds — but
+     * Radix's modal backdrop overlay ALSO carries `data-state="open"]` and renders before the
+     * actual dialog content in DOM order, so `.first()` on the combined selector resolved to the
+     * empty backdrop div, not the form. Every Edit-form locator built on top of this (Hotel Name,
+     * City, Save button, etc.) was therefore scoped to an element with zero labels or inputs —
+     * the real cause of TC_NO_0303-0310's "element(s) not found" failures. The real markup is a
+     * proper `role="dialog"` panel (confirmed: 30 labels, 27 inputs), so this now just reuses the
+     * already-correct inherited getDialog() instead of re-deriving a broader, riskier locator.
+     */
     getEditDialogContainer() {
-        return this.page.locator('[role="dialog"], [data-state="open"]').first();
+        return this.getDialog();
     }
 
     /** Found by walking from the "Hotel Name" <label> to the next <input> — no stable id/name attribute to target directly. */

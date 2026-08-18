@@ -140,12 +140,9 @@ test.describe('User Management - Validation Tests', () => {
             await userManagementPage.firstNameInput.fill(testUser.firstName);
             await userManagementPage.lastNameInput.fill(testUser.lastName);
             await userManagementPage.emailInput.fill(testUser.email);
-            // TODO(verify-live): confirm whether Username is ALWAYS auto-generated from the name;
-            // if so this branch and its sibling below can be replaced with a direct assertion.
-            const autoUsername = (await userManagementPage.usernameInput.inputValue()).trim();
-            if (!autoUsername) {
-                await userManagementPage.usernameInput.fill(testUser.username);
-            }
+            // Username auto-generates from First+Last Name (confirmed live 2026-08-18, see
+            // TC_NO_0376's comment) — asserted directly instead of a fill-if-empty branch.
+            await expect(userManagementPage.usernameInput).not.toHaveValue('');
             await userManagementPage.formCreateUserButton.click();
             await expect(page).toHaveURL(/\/backoffice\/users/, { timeout: 20000 });
             await userManagementPage.waitForListContent(25000);
@@ -158,10 +155,7 @@ test.describe('User Management - Validation Tests', () => {
             await userManagementPage.firstNameInput.fill('Duplicate');
             await userManagementPage.lastNameInput.fill('EmailTest');
             await userManagementPage.emailInput.fill(testUser.email);
-            const autoUsername = (await userManagementPage.usernameInput.inputValue()).trim();
-            if (!autoUsername) {
-                await userManagementPage.usernameInput.fill(`duplicate.emailtest.${Date.now()}`);
-            }
+            await expect(userManagementPage.usernameInput).not.toHaveValue('');
             await userManagementPage.formCreateUserButton.click();
             await expectStillVisibleAfterSettle(userManagementPage.createUserFormHeading);
         });

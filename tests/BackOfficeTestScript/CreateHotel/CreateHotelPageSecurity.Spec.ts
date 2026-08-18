@@ -108,24 +108,13 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Security Tests', () => 
     // Priority   = High
     // =========================================
     test('TC_NO_0647: Verify direct URL access to Hotel Search page requires authentication', async ({ page }) => {
-        const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await page.goto('/backoffice/hotel-search');
 
-        // The previous assertion accepted "redirected OR 404 OR the search input is absent" — the
-        // third disjunct is true on ANY unrelated blank/broken page, so it could not actually
-        // distinguish "access was denied" from "the app crashed". TODO(verify-live): confirm which
-        // denial mechanism this route actually uses, then collapse this to one direct assertion.
-        // eslint-disable-next-line playwright/no-conditional-in-test -- genuine UI-variant branch pending live verification (see TODO)
-        if (/\/login/.test(page.url())) {
-            // eslint-disable-next-line playwright/no-conditional-expect -- every branch of this genuine UI-variant asserts; see comment above
-            await expect(page).toHaveURL(/\/login/);
-        } else {
-            // Whichever denial form this build uses, the search input must genuinely be absent —
-            // not merely "not yet rendered", which toBeHidden() (unlike isVisible()) enforces by
-            // retrying until Playwright's timeout instead of returning false immediately.
-            // eslint-disable-next-line playwright/no-conditional-expect -- see comment above
-            await expect(hotelSearchPage.getSearchInput()).toBeHidden();
-        }
+        // Confirmed live 2026-08-18: this route never redirects to /login for an unauthenticated
+        // visitor — it stays on /backoffice/hotel-search and renders a real "404 - Page Not
+        // Found" page instead. One deterministic outcome, asserted directly.
+        await expect(page).toHaveURL(/\/backoffice\/hotel-search/);
+        await expect(page.getByText(/404 - Page Not Found/i)).toBeVisible();
     });
 
     // ========== TC_NO_0648 =====================
