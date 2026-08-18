@@ -202,7 +202,6 @@ test.describe('User Management - Functional Tests', () => {
 
         const updatedFirstName = `QA${Date.now().toString().slice(-6)}`;
         let originalFirstName = '';
-        let username = '';
 
         await step('Edit the first user\'s first name and save', async () => {
             const editButtons = userManagementPage.getEditButtons();
@@ -212,7 +211,6 @@ test.describe('User Management - Functional Tests', () => {
             await expect(userManagementPage.editUserFormHeading).toBeVisible();
 
             originalFirstName = (await userManagementPage.firstNameInput.inputValue()).trim();
-            username = (await userManagementPage.usernameInput.inputValue()).trim();
 
             await userManagementPage.firstNameInput.fill(updatedFirstName);
             await userManagementPage.formSaveChangesButton.click();
@@ -225,7 +223,11 @@ test.describe('User Management - Functional Tests', () => {
 
         await step('Re-open the user and verify the new name persisted', async () => {
             await userManagementPage.waitForListContent(25000);
-            await userManagementPage.searchUser(username || updatedFirstName);
+            // Confirmed live 2026-08-18: this search does NOT filter by username at all (only
+            // name/email) — searching by the captured username here returned zero rows, which
+            // was the actual cause of this step's "element(s) not found" failures. updatedFirstName
+            // is unique (embeds a timestamp) and confirmed searchable; search by that instead.
+            await userManagementPage.searchUser(updatedFirstName);
 
             const filteredEditButtons = userManagementPage.getEditButtons();
             await expect(filteredEditButtons.first()).toBeVisible();
