@@ -17,9 +17,6 @@ import { step } from '../../shared/step-logger';
  */
 
 import { test, expect } from '../shared/fixtures';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { CREDENTIALS, PATTERNS, SEARCH } from '../shared/test-data';
 import {
     CreateHotelMasterPage,
@@ -119,28 +116,32 @@ test.describe('E2E — Admin Back Office Login Flow', () => {
     // ========== TC_NO_0209 =====================
     // TC_NO_0209 = E2E — Admin logs in, then logs out, and cannot return to Dashboard
     // Priority   = Medium
+    // Not applicable: the profile hover-card (and its logout button) was intentionally removed
+    // from the Back Office Dashboard (confirmed directly, 2026-08-19), so there is no way left
+    // to trigger logout the way this test assumes. Commented out rather than deleted so the
+    // TC_NO stays documented and isn't accidentally reused.
     // =========================================
-    test('TC_NO_0209: E2E — Admin logs in, then logs out, and cannot return to Dashboard', async ({ page, loginPage, loginChoicePage, dashboardPage }) => {
-        await step('Login as admin and navigate to Dashboard', async () => {
-            await loginPage.goto();
-            await loginPage.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-        });
-        await step('Hover profile card and click Logout', async () => {
-            await dashboardPage.hoverProfileButton();
-            await dashboardPage.getProfileLogoutButton().click();
-        });
-        await step('Verify user is redirected to Login page', async () => {
-            await expect(page).toHaveURL(PATTERNS.login);
-        });
-        await step('Try to navigate back to Dashboard via URL', async () => {
-            await page.goto('/backoffice/dashboard');
-        });
-        await step('Verify session is terminated — user redirected to login', async () => {
-            await expect(page).not.toHaveURL(PATTERNS.dashboard);
-        });
-    });
+    // test('TC_NO_0209: E2E — Admin logs in, then logs out, and cannot return to Dashboard', async ({ page, loginPage, loginChoicePage, dashboardPage }) => {
+    //     await step('Login as admin and navigate to Dashboard', async () => {
+    //         await loginPage.goto();
+    //         await loginPage.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
+    //         await loginChoicePage.clickBackOfficeLogin();
+    //         await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
+    //     });
+    //     await step('Hover profile card and click Logout', async () => {
+    //         await dashboardPage.hoverProfileButton();
+    //         await dashboardPage.getProfileLogoutButton().click();
+    //     });
+    //     await step('Verify user is redirected to Login page', async () => {
+    //         await expect(page).toHaveURL(PATTERNS.login);
+    //     });
+    //     await step('Try to navigate back to Dashboard via URL', async () => {
+    //         await page.goto('/backoffice/dashboard');
+    //     });
+    //     await step('Verify session is terminated — user redirected to login', async () => {
+    //         await expect(page).not.toHaveURL(PATTERNS.dashboard);
+    //     });
+    // });
 });
 
 // E2E FLOW 2 — Hotel Login Search Flow
@@ -441,42 +442,46 @@ test.describe('E2E — Session Management Flow', () => {
     // ========== TC_NO_0219 =====================
     // TC_NO_0219 = E2E — Logging out in Tab 1 invalidates the session in Tab 2
     // Priority   = High
+    // Not applicable: the profile hover-card (and its logout button) was intentionally removed
+    // from the Back Office Dashboard (confirmed directly, 2026-08-19), so there is no way left
+    // to trigger logout from Tab 1 the way this test assumes. Commented out rather than deleted
+    // so the TC_NO stays documented and isn't accidentally reused.
     // =========================================
-    test('TC_NO_0219: E2E — Logging out in Tab 1 invalidates the session in Tab 2', async ({ context, page }) => {
-        const loginPage1 = new LoginPage(page);
-        const loginChoicePage1 = new LoginChoicePage(page);
-        const dashboardPage1 = new DashboardPage(page);
-
-        await step('Login in Tab 1 and navigate to Dashboard', async () => {
-            await loginPage1.goto();
-            await loginPage1.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
-            await loginChoicePage1.clickBackOfficeLogin();
-            await expect(dashboardPage1.getWelcomeHeading()).toBeVisible();
-        });
-
-        const page2 = await context.newPage();
-        const dashboardPage2 = new DashboardPage(page2);
-
-        await step('Open Tab 2 and navigate to Dashboard directly', async () => {
-            await page2.goto('/backoffice/dashboard');
-            await expect(dashboardPage2.getWelcomeHeading()).toBeVisible();
-        });
-
-        await step('Logout from Tab 1', async () => {
-            await page.bringToFront();
-            await dashboardPage1.hoverProfileButton();
-            await dashboardPage1.getProfileLogoutButton().click();
-            await expect(page).toHaveURL(PATTERNS.login);
-        });
-
-        await step('Reload Tab 2 — verify session is expired', async () => {
-            await page2.bringToFront();
-            await page2.reload();
-            await expect(page2).toHaveURL(/\/login/);
-        });
-
-        await page2.close();
-    });
+    // test('TC_NO_0219: E2E — Logging out in Tab 1 invalidates the session in Tab 2', async ({ context, page }) => {
+    //     const loginPage1 = new LoginPage(page);
+    //     const loginChoicePage1 = new LoginChoicePage(page);
+    //     const dashboardPage1 = new DashboardPage(page);
+    //
+    //     await step('Login in Tab 1 and navigate to Dashboard', async () => {
+    //         await loginPage1.goto();
+    //         await loginPage1.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
+    //         await loginChoicePage1.clickBackOfficeLogin();
+    //         await expect(dashboardPage1.getWelcomeHeading()).toBeVisible();
+    //     });
+    //
+    //     const page2 = await context.newPage();
+    //     const dashboardPage2 = new DashboardPage(page2);
+    //
+    //     await step('Open Tab 2 and navigate to Dashboard directly', async () => {
+    //         await page2.goto('/backoffice/dashboard');
+    //         await expect(dashboardPage2.getWelcomeHeading()).toBeVisible();
+    //     });
+    //
+    //     await step('Logout from Tab 1', async () => {
+    //         await page.bringToFront();
+    //         await dashboardPage1.hoverProfileButton();
+    //         await dashboardPage1.getProfileLogoutButton().click();
+    //         await expect(page).toHaveURL(PATTERNS.login);
+    //     });
+    //
+    //     await step('Reload Tab 2 — verify session is expired', async () => {
+    //         await page2.bringToFront();
+    //         await page2.reload();
+    //         await expect(page2).toHaveURL(/\/login/);
+    //     });
+    //
+    //     await page2.close();
+    // });
 });
 
 });

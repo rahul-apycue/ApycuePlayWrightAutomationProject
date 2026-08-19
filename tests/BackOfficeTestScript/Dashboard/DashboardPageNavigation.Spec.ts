@@ -48,17 +48,20 @@ test.describe('Dashboard Page', () => {
         // ========== TC_NO_0067 =====================
         // TC_NO_0067 = Verify profile logout redirects user to login page
         // Priority   = High
+        // Not applicable: the profile hover-card (and its logout button) was intentionally
+        // removed from the Back Office Dashboard (confirmed directly, 2026-08-19). Commented
+        // out rather than deleted so the TC_NO stays documented and isn't accidentally reused.
         // =========================================
-        test('TC_NO_0067: Verify profile logout redirects user to login page', async ({ page, adminPage, dashboardPage, loginPage }) => {
-            await step('Open profile hover card and click logout', async () => {
-                await dashboardPage.hoverProfileButton();
-                await dashboardPage.getProfileLogoutButton().click();
-            });
-            await step('Verify user lands on login page', async () => {
-                await expect(page).toHaveURL(/\/backoffice\/login/);
-                await expect(loginPage.pageHeading).toBeVisible();
-            });
-        });
+        // test('TC_NO_0067: Verify profile logout redirects user to login page', async ({ page, adminPage, dashboardPage, loginPage }) => {
+        //     await step('Open profile hover card and click logout', async () => {
+        //         await dashboardPage.hoverProfileButton();
+        //         await dashboardPage.getProfileLogoutButton().click();
+        //     });
+        //     await step('Verify user lands on login page', async () => {
+        //         await expect(page).toHaveURL(/\/backoffice\/login/);
+        //         await expect(loginPage.pageHeading).toBeVisible();
+        //     });
+        // });
 
         // ========== TC_NO_0068 =====================
         // TC_NO_0068 = Verify browser back/forward navigation preserves authenticated route transitions

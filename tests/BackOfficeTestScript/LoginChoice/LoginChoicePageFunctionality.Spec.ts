@@ -217,24 +217,28 @@ test.describe('Login Choice - Functional Tests', () => {
     // ========== TC_NO_0046 =====================
     // TC_NO_0046 = Verify that user can access profile details from the dashboard
     // Priority   = Medium
+    // Not applicable: the Dashboard does not provide a profile hover-card / profile-details
+    // feature (confirmed directly, 2026-08-19) - there is nothing on this page for the test to
+    // exercise. Commented out rather than deleted so the TC_NO stays documented and isn't
+    // accidentally reused.
     // =========================================
-    test('TC_NO_0046: Verify that user can access profile details from the dashboard', async ({ adminAtLoginChoicePage, loginChoicePage, dashboardPage }) => {
-        await step('Click Back Office Login button', async () => {
-            await loginChoicePage.clickBackOfficeLogin();
-        });
-        await step('Verify dashboard is loaded', async () => {
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-        });
-        await step('Hover over profile button to open hover card', async () => {
-            await dashboardPage.hoverProfileButton();
-        });
-        await step('Verify "Backoffice Admin" name is displayed in profile card', async () => {
-            await expect(dashboardPage.getProfileName()).toBeVisible();
-        });
-        await step('Verify "Logout" button is displayed in profile card', async () => {
-            await expect(dashboardPage.getProfileLogoutButton()).toBeVisible();
-        });
-    });
+    // test('TC_NO_0046: Verify that user can access profile details from the dashboard', async ({ adminAtLoginChoicePage, loginChoicePage, dashboardPage }) => {
+    //     await step('Click Back Office Login button', async () => {
+    //         await loginChoicePage.clickBackOfficeLogin();
+    //     });
+    //     await step('Verify dashboard is loaded', async () => {
+    //         await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
+    //     });
+    //     await step('Hover over profile button to open hover card', async () => {
+    //         await dashboardPage.hoverProfileButton();
+    //     });
+    //     await step('Verify "Backoffice Admin" name is displayed in profile card', async () => {
+    //         await expect(dashboardPage.getProfileName()).toBeVisible();
+    //     });
+    //     await step('Verify "Logout" button is displayed in profile card', async () => {
+    //         await expect(dashboardPage.getProfileLogoutButton()).toBeVisible();
+    //     });
+    // });
 });
 
 });
