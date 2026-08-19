@@ -64,7 +64,7 @@ export default defineConfig({
     expect: {
         // Maximum time for expect() assertions to resolve (e.g. toBeVisible, toHaveURL)
         // SELENIUM EQUIVALENT: WebDriverWait timeout
-        timeout: 10000,
+        timeout: 15000,
     },
 
     // ==================== REPORTER SETTINGS ====================

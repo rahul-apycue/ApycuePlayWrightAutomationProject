@@ -1,4 +1,3 @@
-import { CreateHotelMasterPage } from '../../../pages/BackOfficePages/CreateHotel/CreateHotelPage';
 import { step } from '../../shared/step-logger';
 /**
  * END-TO-END (E2E) TESTS
@@ -22,13 +21,24 @@ import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { CREDENTIALS, PATTERNS, SEARCH } from '../shared/test-data';
+import {
+    CreateHotelMasterPage,
+    HotelSearchSection,
+    CreateHotelSection,
+    HotelGoogleSearchSection,
+    HotelOnboardingSection,
+} from '../../../pages/BackOfficePages/CreateHotel/CreateHotelPage';
 
 test.describe('End-to-End Tests', () => {
 
-let hotelSearchPage: any;
-let createHotelPage: any;
-let hotelGoogleSearch: any;
-let hotelOnboarding: any;
+// Real types instead of `any` here (they were previously `any`, which is why TypeScript never
+// caught the 8 wrong-property-instead-of-method-call bugs this file had — every field on these
+// four object-literal sections is a getter METHOD (e.g. getPageHeading()), never a plain
+// property, and `any` silently allowed `.pageHeading`/`.searchInput` to compile as `undefined`.
+let hotelSearchPage: HotelSearchSection;
+let createHotelPage: CreateHotelSection;
+let hotelGoogleSearch: HotelGoogleSearchSection;
+let hotelOnboarding: HotelOnboardingSection;
 
 test.beforeEach(async ({ page }) => {
     hotelSearchPage  = new CreateHotelMasterPage(page).hotelSearch;
@@ -153,8 +163,8 @@ test.describe('E2E — Hotel Login Search Flow', () => {
             await loginChoicePage.clickHotelLogin();
         });
         await step('Verify Hotel Search page loads', async () => {
-            await expect(hotelSearchPage.pageHeading).toBeVisible();
-            await expect(hotelSearchPage.searchInput).toBeVisible();
+            await expect(hotelSearchPage.getPageHeading()).toBeVisible();
+            await expect(hotelSearchPage.getSearchInput()).toBeVisible();
         });
         await step('Search by hotel code', async () => {
             await hotelSearchPage.searchHotel(SEARCH.hotelLogin.byCode);
@@ -177,13 +187,13 @@ test.describe('E2E — Hotel Login Search Flow', () => {
             await loginPage.goto();
             await loginPage.login(CREDENTIALS.admin.email, CREDENTIALS.admin.password);
             await loginChoicePage.clickHotelLogin();
-            await expect(hotelSearchPage.searchInput).toBeVisible();
+            await expect(hotelSearchPage.getSearchInput()).toBeVisible();
         });
         await step('Search for a non-existent hotel', async () => {
             await hotelSearchPage.searchHotel(SEARCH.hotelLogin.nonExistent);
         });
         await step('Verify no results message is shown', async () => {
-            await expect(hotelSearchPage.noResultsMessage).toBeVisible();
+            await expect(hotelSearchPage.getNoResultsMessage()).toBeVisible();
         });
     });
 });
@@ -216,7 +226,7 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
 
         await step('Step 2 — Verify Hotel Google Search page loads', async () => {
             await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeVisible();
-            await expect(hotelGoogleSearch.searchInput).toBeVisible();
+            await expect(hotelGoogleSearch.getSearchInput()).toBeVisible();
             await expect(hotelGoogleSearch.getBackToTenantButton()).toBeVisible();
         });
 
@@ -235,7 +245,7 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
 
         await step('Step 3 — Verify Hotel Onboarding Form loads', async () => {
             await expect(hotelGoogleSearch.getSearchHotelHeading()).toBeHidden();
-            await expect(hotelOnboarding.pageHeading).toBeVisible();
+            await expect(hotelOnboarding.getPageHeading()).toBeVisible();
         });
 
         await step('Step 3 — Verify form fields are auto-filled from Google data', async () => {
@@ -264,7 +274,7 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
         });
         await step('Verify user is returned to Tenant Search section', async () => {
             await expect(createHotelPage.getSearchHeading()).toBeVisible();
-            await expect(createHotelPage.searchInput).toBeVisible();
+            await expect(createHotelPage.getSearchInput()).toBeVisible();
         });
     });
 
@@ -287,7 +297,7 @@ test.describe('E2E — Create Hotel Complete Flow', () => {
             await hotelGoogleSearch.clickSkipCreateManually();
         });
         await step('Verify Hotel Onboarding Form loads with an empty Hotel Name (no Google auto-fill)', async () => {
-            await expect(hotelOnboarding.pageHeading).toBeVisible();
+            await expect(hotelOnboarding.getPageHeading()).toBeVisible();
             // Previously: "if the name input isn't found, skip the check" via `expect(true)` — a
             // literal tautology that always passed. The field asserted empty below must exist.
             await expect(hotelOnboarding.getHotelNameInput()).toHaveValue('');
