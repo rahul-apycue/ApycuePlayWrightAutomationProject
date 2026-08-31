@@ -1,18 +1,14 @@
-import { test, expect } from '@playwright/test';
-import { HotelLoginPage } from '../../../pages/HotelPages/Login/HotelLoginPage';
+import { test, expect } from '../shared/fixtures';
 import { waitForToastMessage } from '../shared/hotel-test-utils';
+import { CREDENTIALS } from '../shared/test-data';
+import { step } from '../../shared/step-logger';
 
-const ADMIN_USERNAME = process.env.HOTEL_ADMIN_USERNAME!;
-const ADMIN_PASSWORD = process.env.HOTEL_ADMIN_PASSWORD!;
-const ADMIN_PROPERTY_CODE = process.env.HOTEL_ADMIN_PROPERTY_CODE!;
+const { username: ADMIN_USERNAME, password: ADMIN_PASSWORD, propertyCode: ADMIN_PROPERTY_CODE } = CREDENTIALS.admin;
 
 test.describe('Hotel Login Page', () => {
 
-    let loginPage: HotelLoginPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new HotelLoginPage(page);
-        await test.step('Navigate to Hotel Login page', async () => {
+    test.beforeEach(async ({ loginPage }) => {
+        await step('Navigate to Hotel Login page', async () => {
             await loginPage.goto();
         });
     });
@@ -23,14 +19,14 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0447 = Verify username field shows required error when left empty
         // Priority   = High
         // =========================================
-        test('TC_NO_0447: Verify username field shows required error when left empty', async ({ page }) => {
-            await test.step('Fill password and property code, leave username empty, and submit', async () => {
+        test('TC_NO_0447: Verify username field shows required error when left empty', async ({ loginPage, page }) => {
+            await step('Fill password and property code, leave username empty, and submit', async () => {
                 await loginPage.fillPassword(ADMIN_PASSWORD);
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
+            await step('Verify "Username is required" inline error is shown and page does not navigate', async () => {
+                await expect(loginPage.usernameRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -39,14 +35,14 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0448 = Verify password field shows minimum-length error when left empty
         // Priority   = High
         // =========================================
-        test('TC_NO_0448: Verify password field shows minimum-length error when left empty', async ({ page }) => {
-            await test.step('Fill username and property code, leave password empty, and submit', async () => {
+        test('TC_NO_0448: Verify password field shows minimum-length error when left empty', async ({ loginPage, page }) => {
+            await step('Fill username and property code, leave password empty, and submit', async () => {
                 await loginPage.fillUsername(ADMIN_USERNAME);
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify "Password must be at least 6 characters" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
+            await step('Verify "Password must be at least 6 characters" inline error is shown and page does not navigate', async () => {
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -55,14 +51,14 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0449 = Verify property code field shows required error when left empty
         // Priority   = High
         // =========================================
-        test('TC_NO_0449: Verify property code field shows required error when left empty', async ({ page }) => {
-            await test.step('Fill username and password, leave property code empty, and submit', async () => {
+        test('TC_NO_0449: Verify property code field shows required error when left empty', async ({ loginPage, page }) => {
+            await step('Fill username and password, leave property code empty, and submit', async () => {
                 await loginPage.fillUsername(ADMIN_USERNAME);
                 await loginPage.fillPassword(ADMIN_PASSWORD);
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPropertyCodeRequiredError()).toBeVisible();
+            await step('Verify "Property code is required" inline error is shown and page does not navigate', async () => {
+                await expect(loginPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -71,14 +67,14 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0450 = Verify all three inline validation errors appear together when submitting an empty form
         // Priority   = High
         // =========================================
-        test('TC_NO_0450: Verify all three inline validation errors appear together when submitting an empty form', async ({ page }) => {
-            await test.step('Submit the form with all fields empty', async () => {
+        test('TC_NO_0450: Verify all three inline validation errors appear together when submitting an empty form', async ({ loginPage, page }) => {
+            await step('Submit the form with all fields empty', async () => {
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify all three inline errors are shown', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
-                await expect(loginPage.getPropertyCodeRequiredError()).toBeVisible();
+            await step('Verify all three inline errors are shown', async () => {
+                await expect(loginPage.usernameRequiredError).toBeVisible();
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
+                await expect(loginPage.propertyCodeRequiredError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -87,15 +83,15 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0451 = Verify password shorter than 6 characters shows minimum-length error
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0451: Verify password shorter than 6 characters shows minimum-length error', async ({ page }) => {
-            await test.step('Enter a 3-character password with valid username and property code', async () => {
+        test('TC_NO_0451: Verify password shorter than 6 characters shows minimum-length error', async ({ loginPage, page }) => {
+            await step('Enter a 3-character password with valid username and property code', async () => {
                 await loginPage.fillUsername(ADMIN_USERNAME);
                 await loginPage.fillPassword('abc');
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify minimum-length error is shown and page does not navigate', async () => {
-                await expect(loginPage.getPasswordMinLengthError()).toBeVisible();
+            await step('Verify minimum-length error is shown and page does not navigate', async () => {
+                await expect(loginPage.passwordMinLengthError).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -104,11 +100,11 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0452 = Verify whitespace-only username is rejected as invalid credentials
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0452: Verify whitespace-only username is rejected as invalid credentials', async ({ page }) => {
-            await test.step('Enter a whitespace-only username with valid password and property code', async () => {
+        test('TC_NO_0452: Verify whitespace-only username is rejected as invalid credentials', async ({ loginPage, page }) => {
+            await step('Enter a whitespace-only username with valid password and property code', async () => {
                 await loginPage.login('   ', ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
             });
-            await test.step('Verify login fails with "Invalid credentials" and stays on login page', async () => {
+            await step('Verify login fails with "Invalid credentials" and stays on login page', async () => {
                 const shown = await waitForToastMessage(page, /Login Failed|Invalid credentials/i);
                 expect(shown).toBeTruthy();
                 await expect(page).toHaveURL(/\/login/);
@@ -119,14 +115,14 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0453 = Verify non-numeric property code is rejected without crashing the page
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0453: Verify non-numeric property code is rejected without crashing the page', async ({ page }) => {
-            await test.step('Enter a non-numeric property code with valid username and password', async () => {
+        test('TC_NO_0453: Verify non-numeric property code is rejected without crashing the page', async ({ loginPage, page }) => {
+            await step('Enter a non-numeric property code with valid username and password', async () => {
                 await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, 'abcXYZ');
             });
-            await test.step('Verify login fails safely and critical controls remain visible', async () => {
+            await step('Verify login fails safely and critical controls remain visible', async () => {
                 const shown = await waitForToastMessage(page, /Login Failed/i);
                 expect(shown).toBeTruthy();
-                await expect(loginPage.getSignInButton()).toBeVisible();
+                await expect(loginPage.signInButton).toBeVisible();
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -135,17 +131,17 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0454 = Verify username longer than the allowed limit is rejected with a max-length error
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0454: Verify username longer than the allowed limit is rejected with a max-length error', async ({ page }) => {
+        test('TC_NO_0454: Verify username longer than the allowed limit is rejected with a max-length error', async ({ loginPage, page }) => {
             const longUsername = 'a'.repeat(250);
-            await test.step('Fill a 250-character username and submit with valid password/property code', async () => {
+            await step('Fill a 250-character username and submit with valid password/property code', async () => {
                 await loginPage.fillUsername(longUsername);
-                const stored = await loginPage.getUsernameInput().inputValue();
+                const stored = await loginPage.usernameInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
                 await loginPage.fillPassword(ADMIN_PASSWORD);
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
                 await loginPage.clickSignIn();
             });
-            await test.step('Verify a max-length validation error is shown and page does not navigate', async () => {
+            await step('Verify a max-length validation error is shown and page does not navigate', async () => {
                 const shown = await waitForToastMessage(page, /Login Failed|shorter than or equal/i);
                 expect(shown).toBeTruthy();
                 await expect(page).toHaveURL(/\/login/);
@@ -156,13 +152,13 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0455 = Verify password field retains special characters exactly as entered
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0455: Verify password field retains special characters exactly as entered', async () => {
+        test('TC_NO_0455: Verify password field retains special characters exactly as entered', async ({ loginPage }) => {
             const specialPassword = 'P@$$w0rd !#%&()_+-=[]{}';
-            await test.step('Enter password with special symbols', async () => {
+            await step('Enter password with special symbols', async () => {
                 await loginPage.fillPassword(specialPassword);
             });
-            await test.step('Verify exact password string is retained in input value', async () => {
-                await expect(loginPage.getPasswordInput()).toHaveValue(specialPassword);
+            await step('Verify exact password string is retained in input value', async () => {
+                await expect(loginPage.passwordInput).toHaveValue(specialPassword);
             });
         });
 
@@ -170,12 +166,12 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0456 = Verify property code field accepts numeric input correctly
         // Priority   = Low
         // =========================================
-        test('TC_NO_0456: Verify property code field accepts numeric input correctly', async () => {
-            await test.step('Enter a numeric property code', async () => {
+        test('TC_NO_0456: Verify property code field accepts numeric input correctly', async ({ loginPage }) => {
+            await step('Enter a numeric property code', async () => {
                 await loginPage.fillPropertyCode(ADMIN_PROPERTY_CODE);
             });
-            await test.step('Verify the value is stored correctly', async () => {
-                await expect(loginPage.getPropertyCodeInput()).toHaveValue(ADMIN_PROPERTY_CODE);
+            await step('Verify the value is stored correctly', async () => {
+                await expect(loginPage.propertyCodeInput).toHaveValue(ADMIN_PROPERTY_CODE);
             });
         });
 
@@ -183,11 +179,11 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0457 = Verify sign-in is blocked for invalid credentials with otherwise valid-format inputs
         // Priority   = High
         // =========================================
-        test('TC_NO_0457: Verify sign-in is blocked for invalid credentials with otherwise valid-format inputs', async ({ page }) => {
-            await test.step('Submit valid-format username/property code with wrong password', async () => {
+        test('TC_NO_0457: Verify sign-in is blocked for invalid credentials with otherwise valid-format inputs', async ({ loginPage, page }) => {
+            await step('Submit valid-format username/property code with wrong password', async () => {
                 await loginPage.login(ADMIN_USERNAME, 'Wrong@123456', ADMIN_PROPERTY_CODE);
             });
-            await test.step('Verify user remains on login route', async () => {
+            await step('Verify user remains on login route', async () => {
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -196,11 +192,11 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0500 = Verify the Property Code field trims leading/trailing spaces and login still succeeds
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0500: Verify the Property Code field trims leading/trailing spaces and login still succeeds', async ({ page }) => {
-            await test.step('Login with property code padded with spaces', async () => {
+        test('TC_NO_0500: Verify the Property Code field trims leading/trailing spaces and login still succeeds', async ({ loginPage, page }) => {
+            await step('Login with property code padded with spaces', async () => {
                 await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, `  ${ADMIN_PROPERTY_CODE}  `);
             });
-            await test.step('Verify login succeeds despite the surrounding spaces', async () => {
+            await step('Verify login succeeds despite the surrounding spaces', async () => {
                 await expect(page).toHaveURL(/\/dashboard/);
             });
         });
@@ -209,11 +205,11 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0501 = Verify the Username field does not trim leading/trailing spaces
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0501: Verify the Username field does not trim leading/trailing spaces', async ({ page }) => {
-            await test.step('Login with username padded with spaces', async () => {
+        test('TC_NO_0501: Verify the Username field does not trim leading/trailing spaces', async ({ loginPage, page }) => {
+            await step('Login with username padded with spaces', async () => {
                 await loginPage.login(`  ${ADMIN_USERNAME}  `, ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
             });
-            await test.step('Verify login fails since the padded username does not match the account', async () => {
+            await step('Verify login fails since the padded username does not match the account', async () => {
                 await expect(page).toHaveURL(/\/login/);
             });
         });
@@ -222,16 +218,16 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0508 = Verify validation errors clear when the user starts typing in the field
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0508: Verify validation errors clear when the user starts typing in the field', async () => {
-            await test.step('Submit the empty form to trigger the Username required error', async () => {
+        test('TC_NO_0508: Verify validation errors clear when the user starts typing in the field', async ({ loginPage }) => {
+            await step('Submit the empty form to trigger the Username required error', async () => {
                 await loginPage.clickSignIn();
-                await expect(loginPage.getUsernameRequiredError()).toBeVisible();
+                await expect(loginPage.usernameRequiredError).toBeVisible();
             });
-            await test.step('Start typing in the Username field', async () => {
-                await loginPage.getUsernameInput().type('a', { delay: 50 });
+            await step('Start typing in the Username field', async () => {
+                await loginPage.usernameInput.type('a', { delay: 50 });
             });
-            await test.step('Verify the Username required error is no longer shown', async () => {
-                await expect(loginPage.getUsernameRequiredError()).toBeHidden();
+            await step('Verify the Username required error is no longer shown', async () => {
+                await expect(loginPage.usernameRequiredError).toBeHidden();
             });
         });
 
@@ -239,16 +235,16 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0509 = Verify the Password field handles a very long input without breaking the UI
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0509: Verify the Password field handles a very long input without breaking the UI', async () => {
+        test('TC_NO_0509: Verify the Password field handles a very long input without breaking the UI', async ({ loginPage }) => {
             const longPassword = 'Aa1!'.repeat(60);
-            await test.step('Fill a very long password and verify the field accepts input safely', async () => {
+            await step('Fill a very long password and verify the field accepts input safely', async () => {
                 await loginPage.fillPassword(longPassword);
-                const stored = await loginPage.getPasswordInput().inputValue();
+                const stored = await loginPage.passwordInput.inputValue();
                 expect(stored.length).toBeGreaterThan(0);
             });
-            await test.step('Verify critical controls remain visible', async () => {
-                await expect(loginPage.getUsernameInput()).toBeVisible();
-                await expect(loginPage.getSignInButton()).toBeVisible();
+            await step('Verify critical controls remain visible', async () => {
+                await expect(loginPage.usernameInput).toBeVisible();
+                await expect(loginPage.signInButton).toBeVisible();
             });
         });
 
@@ -256,11 +252,11 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0525 = Verify a username at its maximum defined length (50 characters) is accepted
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0525: Verify a username at its maximum defined length (50 characters) is accepted', async ({ page }) => {
-            await test.step('Submit a username exactly 50 characters long', async () => {
+        test('TC_NO_0525: Verify a username at its maximum defined length (50 characters) is accepted', async ({ loginPage, page }) => {
+            await step('Submit a username exactly 50 characters long', async () => {
                 await loginPage.login('a'.repeat(50), ADMIN_PASSWORD, ADMIN_PROPERTY_CODE);
             });
-            await test.step('Verify it is treated as valid-length (generic invalid-credentials, not a max-length error)', async () => {
+            await step('Verify it is treated as valid-length (generic invalid-credentials, not a max-length error)', async () => {
                 const shown = await waitForToastMessage(page, /Invalid credentials/i);
                 expect(shown).toBeTruthy();
                 const maxLengthErrorShown = await page.getByText(/shorter than or equal/i).isVisible().catch(() => false);
@@ -272,15 +268,15 @@ test.describe('Hotel Login Page', () => {
         // TC_NO_0526 = Verify a Property Code exceeding the backend's numeric range is handled without crashing
         // Priority   = Medium
         // =========================================
-        test('TC_NO_0526: Verify a Property Code exceeding the backend\'s numeric range is handled without crashing', async ({ page }) => {
-            await test.step('Submit a 30-digit property code', async () => {
+        test('TC_NO_0526: Verify a Property Code exceeding the backend\'s numeric range is handled without crashing', async ({ page, loginPage }) => {
+            await step('Submit a 30-digit property code', async () => {
                 await loginPage.login(ADMIN_USERNAME, ADMIN_PASSWORD, '1'.repeat(30));
             });
-            await test.step('Verify login fails safely and the form remains usable', async () => {
+            await step('Verify login fails safely and the form remains usable', async () => {
                 const shown = await waitForToastMessage(page, /Login Failed/i);
                 expect(shown).toBeTruthy();
                 await expect(page).toHaveURL(/\/login/);
-                await expect(loginPage.getPropertyCodeInput()).toBeVisible();
+                await expect(loginPage.propertyCodeInput).toBeVisible();
             });
         });
     });

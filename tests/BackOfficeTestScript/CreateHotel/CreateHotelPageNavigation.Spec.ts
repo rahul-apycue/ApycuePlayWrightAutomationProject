@@ -14,11 +14,11 @@ test.describe('Create Hotel - Navigation Tests', () => {
         await navigateToEmptyFormViaExistingTenant(page, ctx);
     });
 
-    // ========== TC_NO_0145 =====================
-    // TC_NO_0145 = Verify Cancel button exits the Hotel Onboarding Form
+    // ========== TC_NO_0636 =====================
+    // TC_NO_0636 = Verify Cancel button exits the Hotel Onboarding Form
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0145: Verify Cancel button exits the Hotel Onboarding Form', async ({ page }) => {
+    test('TC_NO_0636: Verify Cancel button exits the Hotel Onboarding Form', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await expect(ctx.hotelOnboarding.getCancelButton()).toBeVisible();
@@ -28,12 +28,11 @@ test.describe('Create Hotel - Navigation Tests', () => {
         await expect(ctx.createHotelPage.getPageHeading()).toBeVisible();
     });
 
-    // ========== TC_NO_0146 =====================
-    // TC_NO_0146 = Verify Back / Back-to-Search button returns to the previous step
+    // ========== TC_NO_0637 =====================
+    // TC_NO_0637 = Verify Back / Back-to-Search button returns to the previous step
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0146: Verify Back / Back-to-Search button returns to the previous step', async ({ page }) => {
-        const ctx = buildCreateHotelContext(page);
+    test('TC_NO_0637: Verify Back / Back-to-Search button returns to the previous step', async ({ page }) => {
         const appBackButton = page.getByRole('button', { name: 'arrow_back' }).first();
         await expect(appBackButton).toBeVisible();
         await appBackButton.click();
@@ -59,11 +58,11 @@ test.describe('Create Hotel - Tenant Search/Create Navigation Tests', () => {
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 
-    // ========== TC_NO_0337 =====================
-    // TC_NO_0337 = Verify Cancel in Create New Tenant form returns to Search Tenant section
+    // ========== TC_NO_0638 =====================
+    // TC_NO_0638 = Verify Cancel in Create New Tenant form returns to Search Tenant section
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0337: Verify Cancel in Create New Tenant form returns to Search Tenant section', async ({ page }) => {
+    test('TC_NO_0638: Verify Cancel in Create New Tenant form returns to Search Tenant section', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.clickCreateNewTenant();
@@ -74,11 +73,11 @@ test.describe('Create Hotel - Tenant Search/Create Navigation Tests', () => {
         await expect(ctx.createHotelPage.getCreateNewTenantButton()).toBeVisible();
     });
 
-    // ========== TC_NO_0338 =====================
-    // TC_NO_0338 = Verify Back to Tenant Selection on Search Hotel returns to tenant search page
+    // ========== TC_NO_0639 =====================
+    // TC_NO_0639 = Verify Back to Tenant Selection on Search Hotel returns to tenant search page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0338: Verify Back to Tenant Selection on Search Hotel returns to tenant search page', async ({ page }) => {
+    test('TC_NO_0639: Verify Back to Tenant Selection on Search Hotel returns to tenant search page', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.searchTenant(EXISTING_TENANT);
@@ -104,32 +103,32 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Navigation Tests', () =
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0341 =====================
-    // TC_NO_0341 = Verify Back button navigates to Select Login Type page
+    // ========== TC_NO_0640 =====================
+    // TC_NO_0640 = Verify Back button navigates to Select Login Type page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0341: Verify Back button navigates to Select Login Type page', async ({ page }) => {
+    test('TC_NO_0640: Verify Back button navigates to Select Login Type page', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.clickBackButton();
         await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-        await expect(ctx.loginChoicePage.getPageHeading()).toBeVisible();
+        await expect(ctx.loginChoicePage.pageHeading).toBeVisible();
     });
 
-    // ========== TC_NO_0342 =====================
-    // TC_NO_0342 = Verify browser back from Hotel Search returns to Select Login Type page
+    // ========== TC_NO_0641 =====================
+    // TC_NO_0641 = Verify browser back from Hotel Search returns to Select Login Type page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0342: Verify browser back from Hotel Search returns to Select Login Type page', async ({ page }) => {
+    test('TC_NO_0641: Verify browser back from Hotel Search returns to Select Login Type page', async ({ page }) => {
         await page.goBack();
         await expect(page).toHaveURL(/\/backoffice\/login-choice/);
     });
 
-    // ========== TC_NO_0343 =====================
-    // TC_NO_0343 = Verify browser forward from login-choice returns to Hotel Search when session is active
+    // ========== TC_NO_0642 =====================
+    // TC_NO_0642 = Verify browser forward from login-choice returns to Hotel Search when session is active
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0343: Verify browser forward from login-choice returns to Hotel Search when session is active', async ({ page }) => {
+    test('TC_NO_0642: Verify browser forward from login-choice returns to Hotel Search when session is active', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await page.goBack();
         await expect(page).toHaveURL(/\/backoffice\/login-choice/);
@@ -138,11 +137,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Navigation Tests', () =
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0344 =====================
-    // TC_NO_0344 = Verify refreshing Hotel Search page keeps authenticated user on search flow
+    // ========== TC_NO_0643 =====================
+    // TC_NO_0643 = Verify refreshing Hotel Search page keeps authenticated user on search flow
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0344: Verify refreshing Hotel Search page keeps authenticated user on search flow', async ({ page }) => {
+    test('TC_NO_0643: Verify refreshing Hotel Search page keeps authenticated user on search flow', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await page.reload();
         await expect(page).toHaveURL(/\/backoffice\/(hotel-search|select-hotel)/);

@@ -25,26 +25,25 @@ test.describe('Create Hotel - Validation Tests', () => {
         await navigateToEmptyFormViaExistingTenant(page, ctx);
     });
 
-    // ========== TC_NO_0129 =====================
-    // TC_NO_0129 = Verify Hotel Name rejects single-character input and accepts 2-character minimum
+    // ========== TC_NO_0659 =====================
+    // TC_NO_0659 = Verify Hotel Name rejects single-character input and accepts 2-character minimum
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0129: Verify Hotel Name rejects single-character input and accepts 2-character minimum', async ({ page }) => {
+    test('TC_NO_0659: Verify Hotel Name rejects single-character input and accepts 2-character minimum', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.hotelOnboarding.getHotelNameInput().fill('A');
         await ctx.hotelOnboarding.getCityInput().click();
-        await page.waitForTimeout(300);
 
         await ctx.hotelOnboarding.getHotelNameInput().fill('AB');
         await expect(ctx.hotelOnboarding.getHotelNameInput()).toHaveValue('AB');
     });
 
-    // ========== TC_NO_0130 =====================
-    // TC_NO_0130 = Verify Hotel Name accepts special characters like &, #, -, ()
+    // ========== TC_NO_0660 =====================
+    // TC_NO_0660 = Verify Hotel Name accepts special characters like &, #, -, ()
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0130: Verify Hotel Name accepts special characters like &, #, -, ()', async ({ page }) => {
+    test('TC_NO_0660: Verify Hotel Name accepts special characters like &, #, -, ()', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         const value = 'Rudra & Co #1 - (Annex)';
@@ -52,11 +51,11 @@ test.describe('Create Hotel - Validation Tests', () => {
         await expect(ctx.hotelOnboarding.getHotelNameInput()).toHaveValue(value);
     });
 
-    // ========== TC_NO_0131 =====================
-    // TC_NO_0131 = Verify Hotel Name 255-character boundary is accepted and 256 is capped or rejected
+    // ========== TC_NO_0661 =====================
+    // TC_NO_0661 = Verify Hotel Name 255-character boundary is accepted and 256 is capped or rejected
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0131: Verify Hotel Name 255-character boundary is accepted and 256 is capped or rejected', async ({ page }) => {
+    test('TC_NO_0661: Verify Hotel Name 255-character boundary is accepted and 256 is capped or rejected', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         const value255 = 'H'.repeat(255);
@@ -70,11 +69,11 @@ test.describe('Create Hotel - Validation Tests', () => {
         expect(stored.length).toBeLessThanOrEqual(256);
     });
 
-    // ========== TC_NO_0132 =====================
-    // TC_NO_0132 = Verify Description field handles input beyond its maximum length gracefully
+    // ========== TC_NO_0662 =====================
+    // TC_NO_0662 = Verify Description field handles input beyond its maximum length gracefully
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0132: Verify Description field handles input beyond its maximum length gracefully', async ({ page }) => {
+    test('TC_NO_0662: Verify Description field handles input beyond its maximum length gracefully', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         const longDescription = 'Desc '.repeat(1000);
@@ -84,22 +83,22 @@ test.describe('Create Hotel - Validation Tests', () => {
         expect(stored.length).toBeGreaterThan(0);
     });
 
-    // ========== TC_NO_0134 =====================
-    // TC_NO_0134 = Verify Address Line 1 field accepts the full hotel address string
+    // ========== TC_NO_0663 =====================
+    // TC_NO_0663 = Verify Address Line 1 field accepts the full hotel address string
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0134: Verify Address Line 1 field accepts the full hotel address string', async ({ page }) => {
+    test('TC_NO_0663: Verify Address Line 1 field accepts the full hotel address string', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.hotelOnboarding.getAddressLine1Input().fill(createHotelData.address);
         await expect(ctx.hotelOnboarding.getAddressLine1Input()).toHaveValue(createHotelData.address);
     });
 
-    // ========== TC_NO_0135 =====================
-    // TC_NO_0135 = Verify City field accepts names with special characters like apostrophes
+    // ========== TC_NO_0664 =====================
+    // TC_NO_0664 = Verify City field accepts names with special characters like apostrophes
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0135: Verify City field accepts names with special characters like apostrophes', async ({ page }) => {
+    test('TC_NO_0664: Verify City field accepts names with special characters like apostrophes', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         const cityName = "O'Fallon";
@@ -107,21 +106,24 @@ test.describe('Create Hotel - Validation Tests', () => {
         await expect(ctx.hotelOnboarding.getCityInput()).toHaveValue(cityName);
     });
 
-    // ========== TC_NO_0136 =====================
-    // TC_NO_0136 = Verify State/Province is an optional field - form stays available without it
+    // ========== TC_NO_0665 =====================
+    // TC_NO_0665 = Verify State/Province is an optional field - form stays available without it
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0136: Verify State/Province is an optional field - form stays available without it', async ({ page }) => {
+    test('TC_NO_0665: Verify State/Province is an optional field - form stays available without it', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.hotelOnboarding.getHotelNameInput().fill(createHotelData.hotelName);
         await ctx.hotelOnboarding.getCityInput().fill(createHotelData.city);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
-        if (await ctx.hotelOnboarding.getStateInput().isVisible().catch(() => false)) {
-            await ctx.hotelOnboarding.getStateInput().clear();
-            await expect(ctx.hotelOnboarding.getStateInput()).toHaveValue('');
-        }
+        // Confirmed live 2026-08-18: State/Province renders unconditionally regardless of
+        // Country — checked India, United States, United Arab Emirates, Singapore, and United
+        // Kingdom (including two without a real "state" concept), all five showed it. Asserted
+        // directly, no UI-variant branch.
+        await expect(ctx.hotelOnboarding.getStateInput()).toBeVisible();
+        await ctx.hotelOnboarding.getStateInput().clear();
+        await expect(ctx.hotelOnboarding.getStateInput()).toHaveValue('');
 
         await expect(ctx.hotelOnboarding.getSubmitButton()).toBeVisible();
     });
@@ -145,8 +147,7 @@ test.describe('Create Hotel - Validation Tests', () => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.hotelOnboarding.getWhatsappInput().fill('abcdxyz');
-        const invalidStored = await ctx.hotelOnboarding.getWhatsappInput().inputValue();
-        expect(invalidStored).not.toBe('abcdxyz');
+        await expect(ctx.hotelOnboarding.getWhatsappInput()).not.toHaveValue('abcdxyz');
 
         await ctx.hotelOnboarding.getWhatsappInput().fill(createHotelData.whatsapp);
         const actual = await ctx.hotelOnboarding.getWhatsappInput().inputValue();
@@ -154,11 +155,11 @@ test.describe('Create Hotel - Validation Tests', () => {
         expect(normalize(actual)).toBe(normalize(createHotelData.whatsapp));
     });
 
-    // ========== TC_NO_0140 =====================
-    // TC_NO_0140 = Verify Expedia URL field rejects invalid URLs and accepts a valid Expedia URL
+    // ========== TC_NO_0666 =====================
+    // TC_NO_0666 = Verify Expedia URL field rejects invalid URLs and accepts a valid Expedia URL
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0140: Verify Expedia URL field rejects invalid URLs and accepts a valid Expedia URL', async ({ page }) => {
+    test('TC_NO_0666: Verify Expedia URL field rejects invalid URLs and accepts a valid Expedia URL', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const otaInput = await resolveOtaInput(page, 'Expedia');
         await otaInput.fill('not-a-url');
@@ -168,11 +169,11 @@ test.describe('Create Hotel - Validation Tests', () => {
         await expect(otaInput).toHaveValue(/https:\/\//);
     });
 
-    // ========== TC_NO_0141 =====================
-    // TC_NO_0141 = Verify Agoda URL field rejects invalid URLs and accepts a valid Agoda URL
+    // ========== TC_NO_0667 =====================
+    // TC_NO_0667 = Verify Agoda URL field rejects invalid URLs and accepts a valid Agoda URL
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0141: Verify Agoda URL field rejects invalid URLs and accepts a valid Agoda URL', async ({ page }) => {
+    test('TC_NO_0667: Verify Agoda URL field rejects invalid URLs and accepts a valid Agoda URL', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const otaInput = await resolveOtaInput(page, 'Agoda');
         await otaInput.fill('bad_url');
@@ -182,11 +183,11 @@ test.describe('Create Hotel - Validation Tests', () => {
         await expect(otaInput).toHaveValue(/https:\/\//);
     });
 
-    // ========== TC_NO_0142 =====================
-    // TC_NO_0142 = Verify TripAdvisor URL field rejects invalid URLs and accepts a valid TripAdvisor URL
+    // ========== TC_NO_0668 =====================
+    // TC_NO_0668 = Verify TripAdvisor URL field rejects invalid URLs and accepts a valid TripAdvisor URL
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0142: Verify TripAdvisor URL field rejects invalid URLs and accepts a valid TripAdvisor URL', async ({ page }) => {
+    test('TC_NO_0668: Verify TripAdvisor URL field rejects invalid URLs and accepts a valid TripAdvisor URL', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         const otaInput = await resolveOtaInput(page, 'TripAdvisor');
         await otaInput.fill('tripadvisor');
@@ -196,32 +197,30 @@ test.describe('Create Hotel - Validation Tests', () => {
         await expect(otaInput).toHaveValue(/https:\/\//);
     });
 
-    // ========== TC_NO_0144 =====================
-    // TC_NO_0144 = Verify selecting Asia/Kolkata (IST) updates the Timezone field
+    // ========== TC_NO_0669 =====================
+    // TC_NO_0669 = Verify selecting Asia/Kolkata (IST) updates the Timezone field
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0144: Verify selecting Asia/Kolkata (IST) updates the Timezone field', async ({ page }) => {
+    test('TC_NO_0669: Verify selecting Asia/Kolkata (IST) updates the Timezone field', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
         await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getCountryInput(), createHotelData.country);
 
+        // Confirmed live 2026-08-18: Timezone is always the free-text combobox variant (a real
+        // <input>, never a native <select>) — the getTimezoneSelect() branch this used to fall
+        // back to is dead code, removed. Selecting Country=India also auto-populates it with
+        // "Asia/Kolkata" immediately, with no further selection needed — confirmed the value was
+        // already set before this test does anything else, hence the pre-filled check below
+        // rather than assuming a manual pick is always required.
         const timezoneTextbox = page.getByLabel(/Timezone/i).first();
-        if (await timezoneTextbox.isVisible().catch(() => false)) {
-            const initial = await timezoneTextbox.inputValue().catch(() => '');
-            if (!initial) {
-                await timezoneTextbox.click();
-                const option = page.getByRole('option', { name: /Asia\/Kolkata|IST/i }).first();
-                if (await option.isVisible().catch(() => false)) {
-                    await option.click();
-                } else {
-                    await page.keyboard.press('ArrowDown');
-                    await page.keyboard.press('Enter');
-                }
-            }
-            await expect(timezoneTextbox).toHaveValue(/Asia\/Kolkata|IST/i);
-        } else {
-            await ctx.hotelOnboarding.selectComboboxOption(ctx.hotelOnboarding.getTimezoneSelect(), 'Asia/Kolkata');
-            await expect(ctx.hotelOnboarding.getTimezoneSelect()).toContainText(/Asia\/Kolkata|IST/i);
+        await expect(timezoneTextbox).toBeVisible();
+        const initial = (await timezoneTextbox.inputValue()).trim();
+        // eslint-disable-next-line playwright/no-conditional-in-test -- avoids re-selecting when the auto-fill already set a value; the real assertion below always runs regardless
+        if (!initial) {
+            await timezoneTextbox.click();
+            const option = page.getByRole('option', { name: /Asia\/Kolkata|IST/i }).first();
+            await option.click();
         }
+        await expect(timezoneTextbox).toHaveValue(/Asia\/Kolkata|IST/i);
     });
 });
 
@@ -237,24 +236,22 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 
-    // ========== TC_NO_0331 =====================
-    // TC_NO_0331 = Verify tenant search with non-existent value shows no results state
+    // ========== TC_NO_0670 =====================
+    // TC_NO_0670 = Verify tenant search with non-existent value shows no results state
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0331: Verify tenant search with non-existent value shows no results state', async ({ page }) => {
+    test('TC_NO_0670: Verify tenant search with non-existent value shows no results state', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.searchTenant('zzzz_non_existent_tenant_999');
-        const hasNoResultsMessage = await ctx.createHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-        const selectCount = await ctx.createHotelPage.getSearchResults().count().catch(() => 0);
-        expect(hasNoResultsMessage || selectCount === 0).toBeTruthy();
+        await expect(ctx.createHotelPage.getSearchResults()).toHaveCount(0);
     });
 
-    // ========== TC_NO_0332 =====================
-    // TC_NO_0332 = Verify Create Tenant is blocked when tenant name is empty
+    // ========== TC_NO_0671 =====================
+    // TC_NO_0671 = Verify Create Tenant is blocked when tenant name is empty
     // Priority   = High
     // =========================================
-    test('TC_NO_0332: Verify Create Tenant is blocked when tenant name is empty', async ({ page }) => {
+    test('TC_NO_0671: Verify Create Tenant is blocked when tenant name is empty', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.clickCreateNewTenant();
@@ -265,11 +262,11 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.createHotelPage.getCreateNewTenantHeading()).toBeVisible();
     });
 
-    // ========== TC_NO_0333 =====================
-    // TC_NO_0333 = Verify Create Tenant is blocked when business type is not selected
+    // ========== TC_NO_0672 =====================
+    // TC_NO_0672 = Verify Create Tenant is blocked when business type is not selected
     // Priority   = High
     // =========================================
-    test('TC_NO_0333: Verify Create Tenant is blocked when business type is not selected', async ({ page }) => {
+    test('TC_NO_0672: Verify Create Tenant is blocked when business type is not selected', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.clickCreateNewTenant();
@@ -280,11 +277,11 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.createHotelPage.getCreateNewTenantHeading()).toBeVisible();
     });
 
-    // ========== TC_NO_0334 =====================
-    // TC_NO_0334 = Verify tenant name input accepts trimmed text and remains editable
+    // ========== TC_NO_0673 =====================
+    // TC_NO_0673 = Verify tenant name input accepts trimmed text and remains editable
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0334: Verify tenant name input accepts trimmed text and remains editable', async ({ page }) => {
+    test('TC_NO_0673: Verify tenant name input accepts trimmed text and remains editable', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.clickCreateNewTenant();
@@ -296,11 +293,11 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.createHotelPage.getTenantNameInput()).toHaveValue('New Tenant Validation Updated');
     });
 
-    // ========== TC_NO_0346 =====================
-    // TC_NO_0346 = Verify empty and whitespace-only Search Hotel query is handled safely
+    // ========== TC_NO_0674 =====================
+    // TC_NO_0674 = Verify empty and whitespace-only Search Hotel query is handled safely
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0346: Verify empty and whitespace-only Search Hotel query is handled safely', async ({ page }) => {
+    test('TC_NO_0674: Verify empty and whitespace-only Search Hotel query is handled safely', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.searchTenant(EXISTING_TENANT);
@@ -312,12 +309,11 @@ test.describe('Create Hotel - Tenant Search/Create Validation Tests', () => {
         await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
 
+        // Confirmed live 2026-08-18: whitespace-only is treated as effectively empty for
+        // validation purposes — the input itself doesn't visually trim it, but the Search button
+        // stays disabled exactly as it does for a truly empty query. One deterministic outcome.
         await ctx.hotelGoogleSearch.getSearchInput().fill('     ');
-        const enabledForWhitespace = await ctx.hotelGoogleSearch.getSearchButton().isEnabled().catch(() => false);
-        if (enabledForWhitespace) {
-            await ctx.hotelGoogleSearch.getSearchButton().click();
-        }
-        await expect(ctx.hotelGoogleSearch.getSearchInput()).toBeVisible();
+        await expect(ctx.hotelGoogleSearch.getSearchButton()).toBeDisabled();
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 });
@@ -334,34 +330,33 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Validation Tests', () =
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0142 =====================
-    // TC_NO_0142 = Verify single character search does not crash the application
+    // ========== TC_NO_0675 =====================
+    // TC_NO_0675 = Verify single character search does not crash the application
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0142: Verify single character search does not crash the application', async ({ page }) => {
+    test('TC_NO_0675: Verify single character search does not crash the application', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('a');
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
         await expect(page).toHaveURL(/\/backoffice\//);
     });
 
-    // ========== TC_NO_0143 =====================
-    // TC_NO_0143 = Verify whitespace-only search is handled without crashing
+    // ========== TC_NO_0676 =====================
+    // TC_NO_0676 = Verify whitespace-only search is handled without crashing
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0143: Verify whitespace-only search is handled without crashing', async ({ page }) => {
+    test('TC_NO_0676: Verify whitespace-only search is handled without crashing', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.getSearchInput().fill('     ');
-        await hotelSearchPage.getSearchInput().page().waitForTimeout(2000);
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
         await expect(page).toHaveURL(/\/backoffice\//);
     });
 
-    // ========== TC_NO_0144 =====================
-    // TC_NO_0144 = Verify special characters in search field do not crash the application
+    // ========== TC_NO_0677 =====================
+    // TC_NO_0677 = Verify special characters in search field do not crash the application
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0144: Verify special characters in search field do not crash the application', async ({ page }) => {
+    test('TC_NO_0677: Verify special characters in search field do not crash the application', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         const specialInputs = ['!@#$%', '<script>alert(1)</script>', 'Hotel & Spa', '"quoted"'];
 
@@ -373,11 +368,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Validation Tests', () =
         }
     });
 
-    // ========== TC_NO_0145 =====================
-    // TC_NO_0145 = Verify searching with exactly 100 characters does not crash the application
+    // ========== TC_NO_0678 =====================
+    // TC_NO_0678 = Verify searching with exactly 100 characters does not crash the application
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0145: Verify searching with exactly 100 characters does not crash the application', async ({ page }) => {
+    test('TC_NO_0678: Verify searching with exactly 100 characters does not crash the application', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         const longQuery = 'a'.repeat(100);
         await hotelSearchPage.searchHotel(longQuery);
@@ -385,16 +380,17 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) Validation Tests', () =
         await expect(page).toHaveURL(/\/backoffice\//);
     });
 
-    // ========== TC_NO_0146 =====================
-    // TC_NO_0146 = Verify numeric-only search input works correctly
+    // ========== TC_NO_0679 =====================
+    // TC_NO_0679 = Verify numeric-only search input works correctly
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0146: Verify numeric-only search input works correctly', async ({ page }) => {
+    test('TC_NO_0679: Verify numeric-only search input works correctly', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.searchHotel('12345');
-        const hasResults = await hotelSearchPage.getSearchResults().first().isVisible().catch(() => false);
-        const hasNoResults = await hotelSearchPage.getNoResultsMessage().isVisible().catch(() => false);
-        expect(hasResults || hasNoResults).toBeTruthy();
+        // A genuine either/or depending on whether any hotel code contains "12345".
+        await expect(
+            hotelSearchPage.getSearchResults().first().or(hotelSearchPage.getNoResultsMessage()).first(),
+        ).toBeVisible();
     });
 });
 

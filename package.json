@@ -17,7 +17,12 @@
     "test:hotel-login:headed": "node scripts/run-tests.js tests/HotelLoginTestScript --headed --project=chromium",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug --project=chromium",
-    "report": "node scripts/open-latest-report.js"
+    "report": "node scripts/open-latest-report.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"{tests,pages}/**/*.ts\" playwright.config.ts",
+    "format:check": "prettier --check \"{tests,pages}/**/*.ts\" playwright.config.ts",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -28,7 +33,11 @@
     "@types/mailparser": "^3.4.6",
     "@types/node": "^25.5.2",
     "dotenv": "^17.4.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-playwright": "^2.11.0",
     "imap-simple": "^5.1.0",
-    "mailparser": "^3.9.14"
+    "mailparser": "^3.9.14",
+    "prettier": "^3.9.6",
+    "typescript-eslint": "^8.67.0"
   }
 }

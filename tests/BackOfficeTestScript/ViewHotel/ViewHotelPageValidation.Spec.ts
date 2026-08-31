@@ -1,99 +1,67 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { ViewHotelPage } from '../../../pages/BackOfficePages/ViewHotel/ViewHotelPage';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
+import { test, expect } from '../shared/fixtures';
 
 test.describe('View Hotel Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let viewHotelPage: ViewHotelPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    viewHotelPage = new ViewHotelPage(page);
-});
-
 test.describe('View Hotel - Validation Tests', () => {
-    test.beforeEach(async ({ page }) => {
-        await loginPage.goto();
-        await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-        await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-        await loginChoicePage.clickBackOfficeLogin();
-        await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-        await dashboardPage.getViewHotelMenu().click();
-        await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        await viewHotelPage.waitForListContent(25000);
-    });
 
     // ========== TC_NO_0403 =====================
     // TC_NO_0403 = Verify whitespace-only search is handled safely on View Hotel page
     // Priority   = Medium
+    // Not applicable: View Hotel has no search input anywhere on the page — only a filter panel.
+    // There is no free-text field to type whitespace into. Confirmed directly by the user,
+    // 2026-08-19. Commented out rather than deleted so the TC_NO stays documented and isn't
+    // accidentally reused.
     // =========================================
-    test('TC_NO_0403: Verify whitespace-only search is handled safely on View Hotel page', async ({ page }) => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
-
-        await viewHotelPage.getSearchInput().fill('     ');
-        await page.waitForTimeout(900);
-        await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        await expect(viewHotelPage.getPageHeading()).toBeVisible();
-    });
+    // test('TC_NO_0403: Verify whitespace-only search is handled safely on View Hotel page', async ({ page, viewHotelPage }) => {
+    //     await expect(viewHotelPage.searchInput).toBeVisible();
+    //
+    //     await viewHotelPage.searchInput.fill('     ');
+    //     await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
+    //     await expectStillVisibleAfterSettle(viewHotelPage.pageHeading);
+    // });
 
     // ========== TC_NO_0404 =====================
     // TC_NO_0404 = Verify special-character search input is handled safely on View Hotel page
     // Priority   = Medium
+    // Not applicable: View Hotel has no search input anywhere on the page — only a filter panel.
+    // There is no free-text field to type special characters into. Confirmed directly by the
+    // user, 2026-08-19. Commented out rather than deleted so the TC_NO stays documented and
+    // isn't accidentally reused.
     // =========================================
-    test('TC_NO_0404: Verify special-character search input is handled safely on View Hotel page', async ({ page }) => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
-
-        await viewHotelPage.searchHotel('<script>alert(1)</script>');
-        await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        await expect(viewHotelPage.getPageHeading()).toBeVisible();
-    });
+    // test('TC_NO_0404: Verify special-character search input is handled safely on View Hotel page', async ({ page, viewHotelPage }) => {
+    //     await expect(viewHotelPage.searchInput).toBeVisible();
+    //
+    //     await viewHotelPage.searchHotel('<script>alert(1)</script>');
+    //     await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
+    //     await expect(viewHotelPage.pageHeading).toBeVisible();
+    // });
 
     // ========== TC_NO_0405 =====================
     // TC_NO_0405 = Verify clearing search keeps list area stable on View Hotel page
     // Priority   = Medium
+    // Not applicable: View Hotel has no search input anywhere on the page — only a filter panel,
+    // and Clear Filters already covers "reset back to the unfiltered list". Confirmed directly
+    // by the user, 2026-08-19. Commented out rather than deleted so the TC_NO stays documented
+    // and isn't accidentally reused.
     // =========================================
-    test('TC_NO_0405: Verify clearing search keeps list area stable on View Hotel page', async () => {
-        const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-        if (!hasSearch) {
-            await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            return;
-        }
-
-        await viewHotelPage.searchHotel('hotel');
-        await viewHotelPage.clearSearch();
-        await expect(viewHotelPage.getSearchInput()).toHaveValue('');
-
-        const hasList = await viewHotelPage.getHotelList().isVisible().catch(() => false);
-        const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-        const hasSummary = await viewHotelPage.getSummaryText().isVisible().catch(() => false);
-        expect(hasList || hasNoResults || hasSummary).toBeTruthy();
-    });
+    // test('TC_NO_0405: Verify clearing search keeps list area stable on View Hotel page', async ({ viewHotelPage }) => {
+    //     await expect(viewHotelPage.searchInput).toBeVisible();
+    //
+    //     await viewHotelPage.searchHotel('hotel');
+    //     await viewHotelPage.clearSearch();
+    //     await expect(viewHotelPage.searchInput).toHaveValue('');
+    //
+    //     const hasList = await viewHotelPage.hotelList.isVisible().catch(() => false);
+    //     const hasNoResults = await viewHotelPage.noResultsMessage.isVisible().catch(() => false);
+    //     const hasSummary = await viewHotelPage.summaryText.isVisible().catch(() => false);
+    //     expect(hasList || hasNoResults || hasSummary).toBeTruthy();
+    // });
 
     // ========== TC_NO_0406 =====================
     // TC_NO_0406 = Verify Reseller and White Label dropdown lists are populated in View Hotel filters
     // Priority   = High
     // =========================================
-    test('TC_NO_0406: Verify Reseller and White Label dropdown lists are populated in View Hotel filters', async ({ page }) => {
+    test('TC_NO_0406: Verify Reseller and White Label dropdown lists are populated in View Hotel filters', async ({ page, viewHotelPage }) => {
         const resellerCombobox = viewHotelPage.getResellerFilterCombobox();
         const whiteLabelCombobox = viewHotelPage.getWhiteLabelFilterCombobox();
 
@@ -116,4 +84,3 @@ test.describe('View Hotel - Validation Tests', () => {
 });
 
 });
-

@@ -1,39 +1,45 @@
 import { Page, Locator } from '@playwright/test';
 
 /**
- * Page Object Model for Hotel Forgot Password page interactions and locators.
+ * Page Object for /forgot-password — the public (unauthenticated) OTP-based reset flow:
+ * (1) username + property code -> Verify, (2) confirm the masked email -> Verify & Continue
+ * (sends a real OTP email), (3) enter the 6-digit OTP -> Verify Code, (4) Set New Password.
+ * There is no "reset link" anywhere in this app — see HotelChangePasswordPage for the
+ * authenticated sibling flow that reuses this exact same mechanism.
  */
 export class HotelForgotPasswordPage {
     private page: Page;
 
-    private usernameInput: Locator;
-    private propertyCodeInput: Locator;
-    private verifyButton: Locator;
-    private pageHeading: Locator;
-    private pageSubtext: Locator;
-    private logo: Locator;
-    private usernameLabel: Locator;
-    private propertyCodeLabel: Locator;
-    private toast: Locator;
-    private usernameRequiredError: Locator;
-    private propertyCodeRequiredError: Locator;
-    private emailConfirmInput: Locator;
-    private verifyContinueButton: Locator;
-    private maskedEmailText: Locator;
-    private otpInput: Locator;
-    private verifyCodeButton: Locator;
-    private resendOtpText: Locator;
-    private otpErrorText: Locator;
-    private newPasswordInput: Locator;
-    private confirmPasswordInput: Locator;
-    private updatePasswordButton: Locator;
-    private passwordMismatchError: Locator;
-    private passwordResetSuccessHeading: Locator;
-    private goToSignInButton: Locator;
-    private lengthRequirement: Locator;
-    private numberRequirement: Locator;
-    private lowercaseRequirement: Locator;
-    private uppercaseRequirement: Locator;
+    readonly usernameInput: Locator;
+    readonly propertyCodeInput: Locator;
+    readonly verifyButton: Locator;
+    readonly pageHeading: Locator;
+    readonly pageSubtext: Locator;
+    readonly logo: Locator;
+    readonly usernameLabel: Locator;
+    readonly propertyCodeLabel: Locator;
+    readonly toast: Locator;
+    readonly usernameRequiredError: Locator;
+    readonly propertyCodeRequiredError: Locator;
+    readonly emailConfirmInput: Locator;
+    readonly verifyContinueButton: Locator;
+    readonly maskedEmailText: Locator;
+    readonly otpInput: Locator;
+    readonly verifyCodeButton: Locator;
+    readonly resendOtpText: Locator;
+    readonly otpErrorText: Locator;
+    readonly newPasswordInput: Locator;
+    readonly confirmPasswordInput: Locator;
+    readonly updatePasswordButton: Locator;
+    readonly passwordMismatchError: Locator;
+    readonly passwordResetSuccessHeading: Locator;
+    readonly goToSignInButton: Locator;
+    readonly lengthRequirement: Locator;
+    readonly numberRequirement: Locator;
+    readonly lowercaseRequirement: Locator;
+    readonly uppercaseRequirement: Locator;
+    readonly newPasswordToggle: Locator;
+    readonly confirmPasswordToggle: Locator;
 
     constructor(page: Page) {
         this.page = page;
@@ -70,6 +76,17 @@ export class HotelForgotPasswordPage {
         this.numberRequirement = page.getByText(/At least 1 number/i);
         this.lowercaseRequirement = page.getByText(/At least 1 lowercase letter/i);
         this.uppercaseRequirement = page.getByText(/At least 1 uppercase letter/i);
+        // Confirmed live 2026-07-24: each requirement is one element whose full text is
+        // "<icon glyph> <requirement text> - Requirement met|not met" — no distinguishing
+        // CSS class, so "met" vs "not met" is read from the trailing text, not styling.
+        this.newPasswordToggle = page.locator('input[name="newPassword"] ~ div span.material-symbols-outlined, input[name="newPassword"] ~ span.material-symbols-outlined').first();
+        this.confirmPasswordToggle = page.locator('input[name="confirmPassword"] ~ div span.material-symbols-outlined, input[name="confirmPassword"] ~ span.material-symbols-outlined').first();
+    }
+
+    /** Reads whether a requirement checklist item (e.g. getLengthRequirement()) is currently met. */
+    async isRequirementMet(requirement: Locator): Promise<boolean> {
+        const text = await requirement.innerText();
+        return /Requirement met/i.test(text);
     }
 
     /** Open the Forgot Password page with retry to handle transient network resets. */
@@ -83,6 +100,7 @@ export class HotelForgotPasswordPage {
                 if (attempt === 3) {
                     throw error;
                 }
+                // eslint-disable-next-line playwright/no-wait-for-timeout -- deliberate exponential backoff on a transient network reset, not a hedge
                 await this.page.waitForTimeout(1500 * attempt);
             }
         }
@@ -165,32 +183,4 @@ export class HotelForgotPasswordPage {
         await this.goToSignInButton.click();
     }
 
-    getUsernameInput() { return this.usernameInput; }
-    getPropertyCodeInput() { return this.propertyCodeInput; }
-    getVerifyButton() { return this.verifyButton; }
-    getPageHeading() { return this.pageHeading; }
-    getPageSubtext() { return this.pageSubtext; }
-    getLogo() { return this.logo; }
-    getUsernameLabel() { return this.usernameLabel; }
-    getPropertyCodeLabel() { return this.propertyCodeLabel; }
-    getToast() { return this.toast; }
-    getUsernameRequiredError() { return this.usernameRequiredError; }
-    getPropertyCodeRequiredError() { return this.propertyCodeRequiredError; }
-    getEmailConfirmInput() { return this.emailConfirmInput; }
-    getVerifyContinueButton() { return this.verifyContinueButton; }
-    getMaskedEmailText() { return this.maskedEmailText; }
-    getOtpInput() { return this.otpInput; }
-    getVerifyCodeButton() { return this.verifyCodeButton; }
-    getResendOtpText() { return this.resendOtpText; }
-    getOtpErrorText() { return this.otpErrorText; }
-    getNewPasswordInput() { return this.newPasswordInput; }
-    getConfirmPasswordInput() { return this.confirmPasswordInput; }
-    getUpdatePasswordButton() { return this.updatePasswordButton; }
-    getPasswordMismatchError() { return this.passwordMismatchError; }
-    getPasswordResetSuccessHeading() { return this.passwordResetSuccessHeading; }
-    getGoToSignInButton() { return this.goToSignInButton; }
-    getLengthRequirement() { return this.lengthRequirement; }
-    getNumberRequirement() { return this.numberRequirement; }
-    getLowercaseRequirement() { return this.lowercaseRequirement; }
-    getUppercaseRequirement() { return this.uppercaseRequirement; }
 }

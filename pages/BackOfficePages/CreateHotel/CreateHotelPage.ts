@@ -1,5 +1,23 @@
 import { Locator, Page } from '@playwright/test';
+import { settleAfterSearch } from '../../shared/wait-utils';
 
+/**
+ * This file models the whole "Create Hotel" journey as 4 sequential sections, plus a 5th
+ * (hotelSearch) that's a related-but-separate feature reached via LoginChoice rather than
+ * Create Hotel itself. All 4 flow sections are exposed off ONE CreateHotelMasterPage instance
+ * (see the class near the bottom) rather than 4 separate page-object classes, because a single
+ * test typically walks through several of them in the same session and needs to share `page`:
+ *   1. createHotel        — Step 1: search for/select a tenant, or register a brand-new one.
+ *   2. hotelGoogleSearch   — Step 2: search Google for the hotel to auto-fill details, or skip.
+ *   3. hotelOnboarding     — Step 3: the (possibly pre-filled) full hotel details form + submit.
+ *   4. hotelSearch         — Unrelated to Create Hotel: the Hotel Login search page reached from
+ *                            LoginChoice's "Hotel Login" button. Lives here only because it
+ *                            shares the same CreateHotelMasterPage constructor convenience.
+ *
+ * Each section's shape is declared as a plain TypeScript type (not a class) and built as an
+ * object literal in the constructor below — CreateHotelSection/HotelGoogleSearchSection/
+ * HotelOnboardingSection/HotelSearchSection describe what methods/locators each section exposes.
+ */
 export type CreateHotelSection = {
     goto: () => Promise<void>;
     searchTenant: (query: string) => Promise<void>;
@@ -121,6 +139,7 @@ export type HotelGoogleSearchPage = HotelGoogleSearchSection;
 export type HotelOnboardingPage = HotelOnboardingSection;
 export type HotelSearchPage = HotelSearchSection;
 
+/** Constructs all 4 flow sections (see file header) bound to one shared `page`. */
 export class CreateHotelMasterPage {
     private readonly page: Page;
 
@@ -132,11 +151,12 @@ export class CreateHotelMasterPage {
     constructor(page: Page) {
         this.page = page;
 
+        // ---- Step 1: Tenant Search / Create New Tenant ----
         this.createHotel = {
             goto: async () => { await this.page.goto('/backoffice/create-hotel'); },
             searchTenant: async (query: string) => {
                 await this.page.getByPlaceholder('Enter tenant name...').fill(query);
-                await this.page.waitForTimeout(2000);
+                await settleAfterSearch(this.page, this.createHotel.getSearchResults());
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Enter tenant name...').clear(); },
             clickCreateNewTenant: async () => { await this.page.getByRole('button', { name: 'Create New Tenant' }).click(); },
@@ -157,15 +177,18 @@ export class CreateHotelMasterPage {
             getCreateTenantButton: () => this.page.getByRole('button', { name: /Create Tenant/i }),
             getSearchResultsCount: () => this.page.getByText(/Found \d+ tenant/),
             getSearchResults: () => this.page.getByRole('button', { name: 'Select' }),
+            // Fragile: no stable card container class, so this matches ANY card-ish element
+            // that contains a "Select" button rather than a dedicated tenant-name locator.
             getFirstResultName: () => this.page.locator('.rounded-lg, [class*="border"]').filter({ hasText: 'Select' }).first(),
             getNoResultsMessage: () => this.page.getByText(/No tenant|no result/i),
         };
 
+        // ---- Step 2: Google-assisted hotel search (or skip straight to onboarding) ----
         this.hotelGoogleSearch = {
             searchHotel: async (query: string) => {
                 await this.page.getByPlaceholder('Search hotel name or location...').fill(query);
                 await this.page.getByRole('button', { name: 'Search' }).click();
-                await this.page.waitForTimeout(3000);
+                await settleAfterSearch(this.page, this.hotelGoogleSearch.getHotelCards(), 15000);
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Search hotel name or location...').clear(); },
             clickBackToTenant: async () => { await this.page.getByRole('button', { name: 'Back to Tenant Selection' }).click(); },
@@ -181,9 +204,12 @@ export class CreateHotelMasterPage {
             getHotelCards: () => this.page.locator('.rounded-lg.group.cursor-pointer'),
             getSelectButtons: () => this.page.locator('.rounded-lg.group.cursor-pointer button:has-text("Select")'),
             getHotelName: (index: number) => this.page.locator('.rounded-lg.group.cursor-pointer').nth(index).locator('h4'),
+            // "location_on" is the Material icon glyph name preceding the location text —
+            // walks up to the parent to get the icon+text pair together, not just the icon.
             getHotelLocation: (index: number) => this.page.locator('.rounded-lg.group.cursor-pointer').nth(index).locator('text=location_on').locator('..'),
         };
 
+        // ---- Step 3: full hotel details form (pre-filled from Google if that path was taken) ----
         this.hotelOnboarding = {
             getPageHeading: () => this.page.getByRole('heading', { name: /Hotel Onboarding Form/i }),
             getTenantBadge: () => this.page.locator('.rounded-full').filter({ hasText: 'Tenant:' }),
@@ -208,6 +234,8 @@ export class CreateHotelMasterPage {
             getPhoneContactPurposeSelect: () => this.page.getByRole('combobox').filter({ hasText: /Select purpose/i }).first(),
             getAddPhoneButton: () => this.page.getByRole('button', { name: /\+\s*Add Phone/i }),
             getEmailInput: () => this.page.locator('input[type="email"]').first(),
+            // Phone and Email sections repeat the same "Contact person name" / "Select purpose"
+            // labels — Phone's pair is .first(), Email's is .nth(1), since both sit on one page.
             getEmailContactNameInput: () => this.page.getByLabel(/Contact person name/i).nth(1),
             getEmailContactPurposeSelect: () => this.page.getByRole('combobox').filter({ hasText: /Select purpose/i }).nth(1),
             getAddEmailButton: () => this.page.getByRole('button', { name: /\+\s*Add Email/i }),
@@ -236,16 +264,19 @@ export class CreateHotelMasterPage {
             getSuccessLocationDetail: () => this.page.locator('div').filter({ hasText: /Location:/i }).locator('span.text-sm.font-semibold').first(),
             getContinueToDataDiscoveryButton: () => this.page.getByRole('button', { name: /Continue to Data Discovery/i }),
             getOnboardAnotherHotelButton: () => this.page.getByRole('button', { name: /Onboard Another Hotel/i }),
+            // Finds a field's validation message by walking up from its own label text to the
+            // parent, then looking for a role="alert" inside — there's no direct label→error link.
             getFieldError: (fieldLabel: string) => this.page.locator(`text=${fieldLabel}`).locator('..').getByRole('alert'),
             getAnyValidationError: () => this.page.locator('[role="alert"], .text-red-500, .text-destructive, [class*="error"]').first(),
             getSectionHeading: (name: string) => this.page.getByRole('heading', { name: new RegExp(name, 'i') }),
             selectComboboxOption: async (trigger: Locator, optionText: string) => this.selectComboboxOption(trigger, optionText),
         };
 
+        // ---- Hotel Login search (unrelated feature, see file header) ----
         this.hotelSearch = {
             searchHotel: async (query: string) => {
                 await this.page.getByPlaceholder('Search by name, code, or city...').fill(query);
-                await this.page.waitForTimeout(2000);
+                await settleAfterSearch(this.page, this.hotelSearch.getSearchResults());
             },
             clearSearch: async () => { await this.page.getByPlaceholder('Search by name, code, or city...').clear(); },
             clickBackButton: async () => { await this.page.getByRole('button', { name: 'Back' }).click(); },
@@ -258,22 +289,18 @@ export class CreateHotelMasterPage {
         };
     }
 
+    /** Opens a combobox and picks a named option; falls back to keyboard nav if the option isn't found by role, and no-ops entirely if the trigger isn't even visible (many onboarding-form comboboxes are conditionally rendered). */
     private async selectComboboxOption(trigger: Locator, optionText: string) {
-        const isVisible = await trigger.isVisible().catch(() => false);
-        if (!isVisible) return;
+        // Many onboarding-form comboboxes are conditionally rendered (e.g. State/Province for
+        // some countries) — a genuinely absent trigger is a legitimate no-op, not a hedge, since
+        // callers use this for optional fields whose presence is only known at runtime.
+        if (!(await trigger.isVisible())) return;
 
         await trigger.click();
-        await this.page.waitForTimeout(500);
-
-        const option = this.page.getByRole('option', { name: new RegExp(optionText, 'i') });
-        const hasOption = await option.first().isVisible().catch(() => false);
-        if (hasOption) {
-            await option.first().click();
-        } else {
-            await this.page.keyboard.press('ArrowDown');
-            await this.page.keyboard.press('Enter');
-        }
-
-        await this.page.waitForTimeout(300);
+        const option = this.page.getByRole('option', { name: new RegExp(optionText, 'i') }).first();
+        // Deliberately strict: this previously fell back to ArrowDown+Enter when the named option
+        // wasn't found, which silently selected whatever happened to be first in the list — a
+        // test asking for "India" could silently get "Afghanistan" and still pass.
+        await option.click();
     }
 }

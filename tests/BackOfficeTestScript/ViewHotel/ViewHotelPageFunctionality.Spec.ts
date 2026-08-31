@@ -1,78 +1,51 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { ViewHotelPage } from '../../../pages/BackOfficePages/ViewHotel/ViewHotelPage';
-
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
+import { test, expect } from '../shared/fixtures';
+import { step } from '../../shared/step-logger';
+import { settleAfterSearch } from '../../../pages/shared/wait-utils';
 
 test.describe('View Hotel Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let viewHotelPage: ViewHotelPage;
-
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    viewHotelPage = new ViewHotelPage(page);
-});
-
 test.describe('View Hotel - Functional Tests', () => {
-
-    test.beforeEach(async ({ page }) => {
-        await test.step('Login as admin and navigate to View Hotel', async () => {
-            await loginPage.goto();
-            await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-            await dashboardPage.getViewHotelMenu().click();
-            await expect(page).toHaveURL(/\/backoffice\/view-hotel/);
-        });
-    });
 
     // ========== TC_NO_0185 =====================
     // TC_NO_0185 = Verify searching for an existing hotel returns results
     // Priority   = Medium
+    // Rewritten 2026-08-19: View Hotel has no search input — only a filter panel (confirmed
+    // directly by the user). "Find hotels" here means filtering, so this now filters by
+    // Status=Active, which is confirmed live to be a real, non-empty subset (100 of 159 total
+    // hotels) rather than the vacuous "results OR no-results" the old search-based version had.
     // =========================================
-    test('TC_NO_0185: Verify searching for an existing hotel returns results', async () => {
-        await test.step('Search for a known hotel term', async () => {
-            const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await viewHotelPage.searchHotel('hotel');
-                const hasResults = await viewHotelPage.getHotelCards().first().isVisible().catch(() => false);
-                const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-                expect(hasResults || hasNoResults).toBeTruthy();
-            } else {
-                await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            }
+    test('TC_NO_0185: Verify filtering by Status=Active returns results', async ({ page, viewHotelPage }) => {
+        await step('Filter by Status = Active', async () => {
+            await viewHotelPage.waitForListContent(25000);
+            await viewHotelPage.selectFilterOption(viewHotelPage.getStatusFilterCombobox(), /^Active$/i);
+            await settleAfterSearch(page, viewHotelPage.getHotelRows());
+        });
+
+        await step('Verify at least one matching hotel row is listed', async () => {
+            await expect(viewHotelPage.getHotelRows().first()).toBeVisible();
         });
     });
 
     // ========== TC_NO_0186 =====================
     // TC_NO_0186 = Verify searching for a non-existent hotel shows no results
     // Priority   = Medium
+    // Rewritten 2026-08-19: View Hotel has no search input — only a filter panel (confirmed
+    // directly by the user). Filtered by a real Reseller confirmed live to have zero hotels
+    // assigned ("QA Reseller 653085"), which reliably produces a genuine empty table and shows
+    // the real "no results" message — verified directly, not guessed.
     // =========================================
-    test('TC_NO_0186: Verify searching for a non-existent hotel shows no results', async () => {
-        await test.step('Search for a non-existent hotel', async () => {
-            const hasSearch = await viewHotelPage.getSearchInput().isVisible().catch(() => false);
-            if (hasSearch) {
-                await viewHotelPage.searchHotel('xyznonexistenthotel99999');
-                const hasNoResults = await viewHotelPage.getNoResultsMessage().isVisible().catch(() => false);
-                const hasZeroCards = await viewHotelPage.getHotelCards().count().then(c => c === 0).catch(() => false);
-                expect(hasNoResults || hasZeroCards).toBeTruthy();
-            } else {
-                await expect(viewHotelPage.getPageHeading()).toBeVisible();
-            }
+    test('TC_NO_0186: Verify filtering by a Reseller with no hotels shows no results', async ({ page, viewHotelPage }) => {
+        await step('Filter by a Reseller known to have zero hotels', async () => {
+            await viewHotelPage.waitForListContent(25000);
+            await viewHotelPage.selectFilterOption(viewHotelPage.getResellerFilterCombobox(), 'QA Reseller 653085');
+            await settleAfterSearch(page, viewHotelPage.getHotelRows());
+        });
+
+        await step('Verify no hotel rows are shown', async () => {
+            await expect(viewHotelPage.getHotelRows()).toHaveCount(0);
+            await expect(viewHotelPage.noResultsMessage).toBeVisible();
         });
     });
 });
 
 });
-

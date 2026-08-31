@@ -1,39 +1,43 @@
 ﻿import { Page, Locator } from '@playwright/test';
+import { expectAnyVisible, settleAfterSearch } from '../../shared/wait-utils';
+import { ReasonModalListPageBase } from '../shared/ListPageBase';
 
 /**
- * Page Object Model for WhiteLabelPartnerPage interactions and locators.
+ * Page Object for /backoffice/white-labels — white label partner list, Create/Edit form, and
+ * the Deactivate/Reactivate reason-modal flow (same shape as Manage Hotels / Manage Reseller /
+ * User Management, see ListPageBase for the extracted parts).
  */
-export class WhiteLabelPartnerPage {
+export class WhiteLabelPartnerPage extends ReasonModalListPageBase {
 
-    private page: Page;
-
-    private pageHeading: Locator;
-    private searchInput: Locator;
-    private partnerTable: Locator;
-    private addPartnerButton: Locator;
-    private noResultsMessage: Locator;
-    private createFormHeading: Locator;
-    private editFormHeading: Locator;
-    private businessNameInput: Locator;
-    private contactNameInput: Locator;
-    private emailInput: Locator;
-    private phoneInput: Locator;
-    private websiteInput: Locator;
-    private fullAddressInput: Locator;
-    private countryCombobox: Locator;
-    private stateInput: Locator;
-    private zipCodeInput: Locator;
-    private createWhiteLabelButton: Locator;
-    private saveChangesButton: Locator;
-    private formSubmitButton: Locator;
-    private formCancelButton: Locator;
+    readonly pageHeading: Locator;
+    readonly searchInput: Locator;
+    readonly partnerTable: Locator;
+    readonly addPartnerButton: Locator;
+    readonly noResultsMessage: Locator;
+    readonly createFormHeading: Locator;
+    readonly editFormHeading: Locator;
+    readonly businessNameInput: Locator;
+    readonly contactNameInput: Locator;
+    readonly emailInput: Locator;
+    readonly phoneInput: Locator;
+    readonly websiteInput: Locator;
+    readonly fullAddressInput: Locator;
+    readonly countryCombobox: Locator;
+    readonly stateInput: Locator;
+    readonly zipCodeInput: Locator;
+    readonly createWhiteLabelButton: Locator;
+    readonly saveChangesButton: Locator;
+    readonly formSubmitButton: Locator;
+    readonly formCancelButton: Locator;
 
     constructor(page: Page) {
-        this.page = page;
+        super(page, 'White Label');
 
         this.pageHeading = page.getByRole('heading', { name: /Manage White Labels|White Label Partner|Partners/i });
         this.searchInput = page.getByRole('textbox', { name: /Search/i }).first();
-        this.partnerTable = page.locator('table, [role="table"], [class*="table"]').first();
+        // Confirmed live 2026-08-17: a real <table> element (shadcn/ui's Table component,
+        // class "w-full caption-bottom text-sm"), not a role="table"/class-substring stand-in.
+        this.partnerTable = page.locator('table').first();
         this.addPartnerButton = page.getByRole('button', { name: /Add|Create|New Partner/i });
         this.noResultsMessage = page.getByText(/No partners|No results|No data|No white labels found/i).first();
         this.createFormHeading = page.getByRole('heading', { name: /Create White Label|Create New White Label/i }).first();
@@ -59,74 +63,43 @@ export class WhiteLabelPartnerPage {
 
     async searchPartner(query: string) {
         await this.searchInput.fill(query);
-        await this.page.waitForTimeout(2000);
+        await settleAfterSearch(this.page, this.getTableRows());
     }
 
     async clearSearch() {
         await this.searchInput.clear();
-        await this.page.waitForTimeout(1000);
+        await settleAfterSearch(this.page, this.getTableRows());
     }
 
+    /**
+     * Waits for the list to reach one of its legitimate end states — a rendered table (with or
+     * without rows) or a "no results" message — and throws naming both if neither appears.
+     * Which one it is depends on data that isn't known ahead of time; that's why it asserts the
+     * union rather than any single one.
+     */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
-        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const hasRows = await this.getTableRows().count().then(c => c > 0).catch(() => false);
-            const hasTable = await this.partnerTable.isVisible().catch(() => false);
-            const hasNoResults = await this.noResultsMessage.isVisible().catch(() => false);
-            if (hasRows || hasTable || hasNoResults) {
-                return;
-            }
-            await this.page.waitForTimeout(400);
-        }
+        await expectAnyVisible([this.partnerTable, this.noResultsMessage], timeout);
     }
 
+    /** Waits for the Create/Edit form to have actually rendered; throws if it never does. */
     async waitForFormContent(timeout = 20000) {
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const createVisible = await this.createFormHeading.isVisible().catch(() => false);
-            const editVisible = await this.editFormHeading.isVisible().catch(() => false);
-            const businessVisible = await this.businessNameInput.isVisible().catch(() => false);
-            const submitVisible = await this.formSubmitButton.isVisible().catch(() => false);
-            if (((createVisible || editVisible) && submitVisible) || businessVisible) {
-                return;
-            }
-            await this.page.waitForTimeout(400);
-        }
+        await expectAnyVisible([this.businessNameInput, this.formSubmitButton], timeout);
     }
 
+    /**
+     * Opens a combobox and picks the named option.
+     *
+     * Deliberately strict: this previously fell back to ArrowDown+Enter when the named option
+     * wasn't found, which silently selected whatever happened to be first in the list. A test
+     * asking for "India" and quietly getting "Afghanistan" still passed. Now a missing option
+     * fails the test and says which option was missing.
+     */
     async selectComboboxOption(combobox: Locator, optionText: string) {
         await combobox.click();
         const option = this.page.getByRole('option', { name: new RegExp(`^${optionText}$`, 'i') }).first();
-        if (await option.isVisible().catch(() => false)) {
-            await option.click();
-        } else {
-            await this.page.keyboard.press('ArrowDown');
-            await this.page.keyboard.press('Enter');
-        }
+        await option.click();
     }
-
-    getPageHeading() { return this.pageHeading; }
-    getSearchInput() { return this.searchInput; }
-    getPartnerTable() { return this.partnerTable; }
-    getAddPartnerButton() { return this.addPartnerButton; }
-    getNoResultsMessage() { return this.noResultsMessage; }
-    getCreateFormHeading() { return this.createFormHeading; }
-    getEditFormHeading() { return this.editFormHeading; }
-    getBusinessNameInput() { return this.businessNameInput; }
-    getContactNameInput() { return this.contactNameInput; }
-    getEmailInput() { return this.emailInput; }
-    getPhoneInput() { return this.phoneInput; }
-    getWebsiteInput() { return this.websiteInput; }
-    getFullAddressInput() { return this.fullAddressInput; }
-    getCountryCombobox() { return this.countryCombobox; }
-    getStateInput() { return this.stateInput; }
-    getZipCodeInput() { return this.zipCodeInput; }
-    getCreateWhiteLabelButton() { return this.createWhiteLabelButton; }
-    getSaveChangesButton() { return this.saveChangesButton; }
-    getFormSubmitButton() { return this.formSubmitButton; }
-    getFormCancelButton() { return this.formCancelButton; }
 
     getTableRows() {
         return this.page.locator('table tbody tr, [role="row"]');
@@ -144,9 +117,13 @@ export class WhiteLabelPartnerPage {
         return this.page.getByRole('button', { name: /^Reactivate$/i });
     }
 
-    getRowByText(text: string) {
-        const safe = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return this.page.locator('table tbody tr').filter({ has: this.page.getByText(new RegExp(safe, 'i')) }).first();
-    }
+    // ==================== DEACTIVATE / REACTIVATE REASON MODAL ====================
+    // getDialog(), getDeactivate/ReactivateDialogHeading(), the reason-combobox getters,
+    // getConfirmDeactivation/ReactivationButton(), getDialogCancel/CloseButton(),
+    // getReasonOption(), getSpecifyReasonInput(), selectReasonAndConfirm(),
+    // selectAnyReasonAndConfirm(), getRowByText(), and getRowDeactivate/ReactivateButton() are
+    // inherited from ReasonModalListPageBase — this component is byte-for-byte identical across
+    // Manage Hotels / Manage Reseller / White Label Partner (confirmed live 2026-07-23), only
+    // the entity name in the dialog heading differs, which the base class templates from
+    // 'White Label' passed to super() above.
 }
-

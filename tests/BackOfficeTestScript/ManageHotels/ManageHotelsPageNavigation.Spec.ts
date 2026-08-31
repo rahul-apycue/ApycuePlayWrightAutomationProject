@@ -1,27 +1,36 @@
-﻿import { test, expect } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
+import { test } from '../shared/fixtures';
+import { standardNavigationAssertions } from '../shared/standard-navigation';
 
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-const RESTRICTED_EMAIL = process.env.RESTRICTED_USER_EMAIL!;
-const RESTRICTED_PASSWORD = process.env.RESTRICTED_USER_PASSWORD!;
+const nav = standardNavigationAssertions(/\/backoffice\/manage-hotels/);
 
 test.describe('Manage Hotels Page', () => {
 
-let loginPage: LoginPage;
-let loginChoicePage: LoginChoicePage;
-let dashboardPage: DashboardPage;
-let manageHotelsPage: ManageHotelsPage;
+test.describe('Manage Hotels - Navigation Tests', () => {
 
-test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    loginChoicePage = new LoginChoicePage(page);
-    dashboardPage = new DashboardPage(page);
-    manageHotelsPage = new ManageHotelsPage(page);
+    // ========== TC_NO_0579 =====================
+    // TC_NO_0579 = Verify dashboard menu navigates to Manage Hotels page
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0579: Verify dashboard menu navigates to Manage Hotels page', async ({ page, manageHotelsPage }) => {
+        await nav.assertNavigated(page, manageHotelsPage);
+    });
+
+    // ========== TC_NO_0580 =====================
+    // TC_NO_0580 = Verify browser back and forward keep route stable for Manage Hotels
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0580: Verify browser back and forward keep route stable for Manage Hotels', async ({ page, manageHotelsPage }) => {
+        void manageHotelsPage;
+        await nav.assertBackForwardStable(page);
+    });
+
+    // ========== TC_NO_0581 =====================
+    // TC_NO_0581 = Verify refresh keeps authenticated user on Manage Hotels page
+    // Priority   = Medium
+    // =========================================
+    test('TC_NO_0581: Verify refresh keeps authenticated user on Manage Hotels page', async ({ page, manageHotelsPage }) => {
+        await nav.assertRefreshStable(page, manageHotelsPage);
+    });
 });
 
 });
-

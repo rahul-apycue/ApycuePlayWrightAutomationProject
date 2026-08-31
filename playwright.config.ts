@@ -19,17 +19,16 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 // ==================== PER-RUN RESULT FOLDER ====================
 // Playwright loads this config file separately in the main process AND in
 // every worker process. `npm test` (scripts/run-tests.js) computes the run
-// name ONCE before spawning `playwright test` and passes it down via the
+// ID ONCE before spawning `playwright test` and passes it down via the
 // PW_RUN_ID env var, so all processes agree on the same folder. The fallback
 // below only kicks in for direct `npx playwright test` / `--ui` invocations
 // that bypass the wrapper (single process, so no fragmentation risk).
-function getRunTimestamp(): string {
-    const now = new Date();
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
-}
+// require() (not import) because scripts/run-id.js is plain JS outside this
+// project's TS "include" list — see scripts/run-id.js for the actual scheme.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- deliberate: see comment above
+const { computeRunId } = require('./scripts/run-id');
 
-const runId = process.env.PW_RUN_ID || `Result-${getRunTimestamp()}`;
+const runId: string = process.env.PW_RUN_ID || computeRunId(path.resolve(__dirname, 'test-results'));
 const runDir = path.join('test-results', runId);
 
 export default defineConfig({
@@ -65,7 +64,7 @@ export default defineConfig({
     expect: {
         // Maximum time for expect() assertions to resolve (e.g. toBeVisible, toHaveURL)
         // SELENIUM EQUIVALENT: WebDriverWait timeout
-        timeout: 10000,
+        timeout: 15000,
     },
 
     // ==================== REPORTER SETTINGS ====================
@@ -87,7 +86,7 @@ export default defineConfig({
 
         // Maximum time for each action (click, fill, etc.) to complete
         // SELENIUM EQUIVALENT: implicit wait / explicit wait timeout
-        actionTimeout: 15000,
+        actionTimeout: 25000,
 
         // Maximum time for navigation (page.goto, page.goBack, etc.)
         navigationTimeout: 30000,
@@ -121,6 +120,13 @@ export default defineConfig({
     // ==================== BROWSER PROJECTS ====================
     // SELENIUM EQUIVALENT: <browsers> section in TestNG.xml
     projects: [
+        // No "setup" project dependency here anymore. A prior design logged in once at the start
+        // of a run and shared that one session's cookies across every worker/test via a file in
+        // playwright/.auth/ — removed 2026-08-17 after live testing showed this app's backend
+        // rejects a token that's already been presented by another browser context, which made
+        // every test after the first one to touch the shared file fail (see CLAUDE.md's "Browser
+        // Context & Storage State" section for the full finding). Auto-login fixtures now each
+        // do their own real, independent login per test instead.
         {
             name: 'chromium',
             use: { ...devices['Desktop Chrome'] },

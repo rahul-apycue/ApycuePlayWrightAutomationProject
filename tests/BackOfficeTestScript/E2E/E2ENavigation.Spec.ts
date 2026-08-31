@@ -20,7 +20,7 @@ import { test, expect } from '@playwright/test';
 import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
 import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
 import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
-import { CREDENTIALS, PATTERNS, SEARCH, TEXT } from '../shared/test-data';
+import { CREDENTIALS, PATTERNS, SEARCH } from '../shared/test-data';
 
 test.describe('End-to-End Tests', () => {
 

@@ -1,27 +1,39 @@
-﻿import { Page, Locator } from '@playwright/test';
+import { Page, Locator } from '@playwright/test';
+import { expectAnyVisible } from '../../shared/wait-utils';
 
 /**
- * Page Object Model for ViewHotelPage interactions and locators.
+ * Page Object for /backoffice/view-hotel — a read-only hotel directory: 4 stat tiles (Total/
+ * Active/Inactive Hotels, Countries), a filter panel (Country, Creation Date From/To, Status,
+ * Reseller, White Label, Clear Filters), and a real paginated `<table>` (columns Hotel Name,
+ * Code, Country, City, Status, Created, Deactivated). No create/edit/delete here, unlike Manage
+ * Hotels. Confirmed live 2026-08-19: there is NO search box anywhere on this page — filtering is
+ * the only way to narrow the list, and the user confirmed this directly. `searchInput`/
+ * `searchHotel()`/`clearSearch()` were here previously (matching nothing real) and have been
+ * removed rather than left as dead code.
  */
 export class ViewHotelPage {
 
     private page: Page;
 
-    private pageHeading: Locator;
-    private searchInput: Locator;
-    private hotelList: Locator;
-    private noResultsMessage: Locator;
-    private filterDropdown: Locator;
-    private summaryText: Locator;
+    readonly pageHeading: Locator;
+    readonly hotelList: Locator;
+    readonly noResultsMessage: Locator;
+    readonly filterDropdown: Locator;
+    readonly summaryText: Locator;
 
     constructor(page: Page) {
         this.page = page;
 
         this.pageHeading = page.getByRole('heading', { name: /View Hotel|Hotels/i });
-        this.searchInput = page.getByPlaceholder(/search/i);
-        this.hotelList = page.locator('[class*="card"], [class*="hotel-item"], table').first();
+        this.hotelList = page.locator('table').first();
         this.noResultsMessage = page.getByText(/No hotels|No results|No data|No hotels found/i).first();
         this.filterDropdown = page.getByRole('combobox').first();
+        // TODO(verify-live): this locator matched the real "Showing 1 to 25 of 159 hotels" text
+        // in a manual DOM dump, but reading it directly via .textContent() consistently returned
+        // a stale "Showing 1 to 0 of 0 hotels" even with real rows visible (confirmed live
+        // 2026-08-19) — something else on the page matches this pattern too and .first() picks
+        // the wrong one. Don't rely on this for real counts; use getHotelRows() instead, which
+        // was verified directly against real <tr> elements.
         this.summaryText = page.getByText(/Showing\s+\d+\s+to\s+\d+\s+of\s+\d+\s+hotels/i).first();
     }
 
@@ -29,45 +41,26 @@ export class ViewHotelPage {
         await this.page.goto('/backoffice/view-hotel');
     }
 
-    async searchHotel(query: string) {
-        await this.searchInput.fill(query);
-        await this.page.waitForTimeout(2000);
-    }
-
-    async clearSearch() {
-        await this.searchInput.clear();
-        await this.page.waitForTimeout(1000);
-    }
-
+    /**
+     * Waits for the table to reach one of its legitimate end states — a rendered table (with or
+     * without rows) or a "no results" message — and throws naming both if neither appears.
+     */
     async waitForListContent(timeout = 20000) {
         await this.page.waitForLoadState('domcontentloaded');
-        await this.page.waitForLoadState('networkidle', { timeout: Math.min(timeout, 10000) }).catch(() => {});
-        const start = Date.now();
-        while (Date.now() - start < timeout) {
-            const hasList = await this.hotelList.isVisible().catch(() => false);
-            const hasCards = await this.getHotelCards().count().then(c => c > 0).catch(() => false);
-            const hasNoResults = await this.noResultsMessage.isVisible().catch(() => false);
-            const hasSummary = await this.summaryText.isVisible().catch(() => false);
-            if (hasList || hasCards || hasNoResults || hasSummary) {
-                return;
-            }
-            await this.page.waitForTimeout(400);
-        }
+        await expectAnyVisible([this.hotelList, this.noResultsMessage], timeout);
     }
 
-    getPageHeading() { return this.pageHeading; }
-    getSearchInput() { return this.searchInput; }
-    getHotelList() { return this.hotelList; }
-    getNoResultsMessage() { return this.noResultsMessage; }
-    getFilterDropdown() { return this.filterDropdown; }
-    getSummaryText() { return this.summaryText; }
-
+    /** Shared "find the combobox that follows a label matching this text" strategy — no stable id/name to target the filter comboboxes directly. */
     getFilterComboboxByLabel(labelPattern: RegExp) {
         return this.page
             .locator('label')
             .filter({ hasText: labelPattern })
             .locator('xpath=following::*[@role="combobox" or self::select][1]')
             .first();
+    }
+
+    getStatusFilterCombobox() {
+        return this.getFilterComboboxByLabel(/^Status$/i);
     }
 
     getResellerFilterCombobox() {
@@ -78,12 +71,25 @@ export class ViewHotelPage {
         return this.getFilterComboboxByLabel(/^White Label/i);
     }
 
+    getClearFiltersButton() {
+        return this.page.getByRole('button', { name: /^Clear Filters$/i });
+    }
+
+    /** Opens a filter combobox and picks a named option; throws if the option never appears. */
+    async selectFilterOption(combobox: Locator, optionText: string | RegExp) {
+        await combobox.click();
+        const option = this.page.getByRole('option', { name: optionText }).first();
+        await option.waitFor({ state: 'visible', timeout: 10000 });
+        await option.click();
+    }
+
     getVisibleDropdownOptions() {
         return this.page.getByRole('option');
     }
 
-    getHotelCards() {
-        return this.page.locator('[class*="card"], [class*="hotel"]');
+    /** Confirmed live 2026-08-19: real `<table><tbody><tr>` rows — the real hotel list, not the stat tiles above it. */
+    getHotelRows() {
+        return this.page.locator('table tbody tr');
     }
 
     getViewDetailsButtons() {

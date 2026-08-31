@@ -1,95 +1,69 @@
-﻿import { test, expect, Page, Locator } from '@playwright/test';
-import { LoginPage } from '../../../pages/BackOfficePages/Login/LoginPage';
-import { LoginChoicePage } from '../../../pages/BackOfficePages/LoginChoice/LoginChoicePage';
-import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
+import { expect, Page, Locator } from '@playwright/test';
+import { test } from '../shared/fixtures';
 import { ManageHotelsPage } from '../../../pages/BackOfficePages/ManageHotels/ManageHotelsPage';
+import { step } from '../../shared/step-logger';
 
-const TEST_EMAIL = process.env.LOGIN_EMAIL!;
-const TEST_PASSWORD = process.env.LOGIN_PASSWORD!;
-
-async function openEditFormOrAssertAccess(page: Page, manageHotelsPage: ManageHotelsPage): Promise<boolean> {
+/**
+ * Opens the Edit dialog for the first listed hotel.
+ *
+ * Throws if the list has no Edit control or the dialog never renders. It previously returned a
+ * boolean instead, and every caller did `if (!canEdit) return;` — so an admin page that failed to
+ * render its action buttons produced eight PASSING tests that had validated nothing at all.
+ */
+async function openEditForm(page: Page, manageHotelsPage: ManageHotelsPage): Promise<void> {
     await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
-    await expect(manageHotelsPage.getHotelTable()).toBeVisible();
-
-    // Let table controls render after initial skeleton/loading state.
-    await page.waitForTimeout(1500);
+    await expect(manageHotelsPage.hotelTable).toBeVisible();
 
     const editButtons = manageHotelsPage.getEditButtons();
-    const editCount = await editButtons.count().catch(() => 0);
-    const hasNoResults = await manageHotelsPage.getNoResultsMessage().isVisible().catch(() => false);
-    const hasPageHeading = await manageHotelsPage.getPageHeading().isVisible().catch(() => false);
-    const hasTable = await manageHotelsPage.getHotelTable().isVisible().catch(() => false);
-    const onManageHotels = /\/backoffice\/manage-hotels/.test(page.url());
-
-    if (editCount === 0) {
-        // In some roles/builds, edit controls are not exposed even when list is visible.
-        expect(hasNoResults || hasPageHeading || hasTable || onManageHotels).toBeTruthy();
-        return false;
-    }
-
+    // Waiting for the first Edit button IS the "table controls have rendered" signal — the
+    // previous fixed 1500ms sleep could read the loading skeleton as "no edit buttons exist".
+    await expect(editButtons.first()).toBeVisible({ timeout: 20000 });
     await editButtons.first().click();
-    const dialog = page.locator('[role="dialog"], [data-state="open"]').first();
+
+    const dialog = manageHotelsPage.getEditDialogContainer();
     await expect(dialog).toBeVisible();
 
-    // Wait until modal exits loading state and edit fields/heading render.
-    await expect.poll(async () => {
-        const loading = await dialog.getByText(/Loading hotel information/i).isVisible().catch(() => false);
-        const hasHeading = await manageHotelsPage.getEditDialogHeading().isVisible().catch(() => false);
-        const hasHotelNameInput = await manageHotelsPage.getEditHotelNameInput().isVisible().catch(() => false);
-        return !loading && (hasHeading || hasHotelNameInput);
-    }, { timeout: 20000 }).toBeTruthy();
-
-    return true;
+    // The dialog opens in a loading state before the hotel's fields render.
+    await expect(dialog.getByText(/Loading hotel information/i)).toBeHidden({ timeout: 20000 });
+    await expect(
+        manageHotelsPage.getEditDialogHeading().or(manageHotelsPage.getEditHotelNameInput()).first(),
+    ).toBeVisible({ timeout: 20000 });
 }
 
-async function getVisibleInputByLabel(page: Page, labelRegex: RegExp): Promise<Locator | null> {
-    const dialog = page.locator('[role="dialog"], [data-state="open"]').first();
-    const locator = dialog.getByLabel(labelRegex).first();
-    const visible = await locator.isVisible().catch(() => false);
-    return visible ? locator : null;
+/** A labelled input inside the open Edit dialog. The caller asserts it is present. */
+function getDialogInputByLabel(manageHotelsPage: ManageHotelsPage, labelRegex: RegExp): Locator {
+    return manageHotelsPage.getEditDialogContainer().getByLabel(labelRegex).first();
+}
+
+/**
+ * Asserts that an attempted save was rejected.
+ *
+ * This app's documented pattern (see CLAUDE.md) is to fail SILENTLY — no error banner, no disabled
+ * button — so the observable evidence that a save was blocked is that the dialog is still open.
+ *
+ * These checks previously read `expect(saveDisabled || hasError || <input still invalid>)`, whose
+ * final disjunct restated the value the test had just typed in — e.g. after filling
+ * 'invalid-email-format', `!value.includes('@')` is necessarily true. Those assertions were
+ * tautologies and could not fail, whatever the app did.
+ */
+async function expectSaveWasBlocked(manageHotelsPage: ManageHotelsPage): Promise<void> {
+    await expect(manageHotelsPage.getEditDialogContainer()).toBeVisible();
 }
 
 test.describe('Manage Hotels - Edit Validation Tests', () => {
-
-    let loginPage: LoginPage;
-    let loginChoicePage: LoginChoicePage;
-    let dashboardPage: DashboardPage;
-    let manageHotelsPage: ManageHotelsPage;
-
-    test.beforeEach(async ({ page }) => {
-        loginPage = new LoginPage(page);
-        loginChoicePage = new LoginChoicePage(page);
-        dashboardPage = new DashboardPage(page);
-        manageHotelsPage = new ManageHotelsPage(page);
-
-        await test.step('Login and navigate to Manage Hotels', async () => {
-            await loginPage.goto();
-            await loginPage.login(TEST_EMAIL, TEST_PASSWORD);
-            await expect(page).toHaveURL(/\/backoffice\/login-choice/);
-            await loginChoicePage.clickBackOfficeLogin();
-            await expect(dashboardPage.getWelcomeHeading()).toBeVisible();
-            await dashboardPage.getManageHotelsMenu().click();
-            await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
-        });
-    });
 
     // ========== TC_NO_0303 =====================
     // TC_NO_0303 = Verify Edit action opens editable hotel form with key fields
     // Priority   = High
     // =========================================
-    test('TC_NO_0303: Verify Edit action opens editable hotel form with key fields', async ({ page }) => {
-        await test.step('Open edit form from first available row', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) {
-                return;
-            }
+    test('TC_NO_0303: Verify Edit action opens editable hotel form with key fields', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
-            const hasDialogHeading = await manageHotelsPage.getEditDialogHeading().isVisible().catch(() => false);
-            const hasHotelNameInput = await manageHotelsPage.getEditHotelNameInput().isVisible().catch(() => false);
-            const hasCityInput = await manageHotelsPage.getEditCityInput().isVisible().catch(() => false);
-            const hasDialogContainer = await page.locator('[role="dialog"], [data-state="open"]').first().isVisible().catch(() => false);
-
-            expect(hasDialogContainer || hasDialogHeading || hasHotelNameInput || hasCityInput).toBeTruthy();
+        await step('Verify the form exposes the hotel\'s editable fields', async () => {
+            await expect(manageHotelsPage.getEditHotelNameInput()).toBeVisible();
+            await expect(manageHotelsPage.getEditCityInput()).toBeVisible();
         });
     });
 
@@ -97,32 +71,20 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0304 = Verify Edit Hotel enforces mandatory field validation before update
     // Priority   = High
     // =========================================
-    test('TC_NO_0304: Verify Edit Hotel enforces mandatory field validation before update', async ({ page }) => {
-        await test.step('Clear Hotel Name in edit form and verify validation behavior', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) {
-                return;
-            }
+    test('TC_NO_0304: Verify Edit Hotel enforces mandatory field validation before update', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
+        await step('Clear Hotel Name and verify the save is rejected', async () => {
             const hotelNameInput = manageHotelsPage.getEditHotelNameInput();
-            const saveButton = manageHotelsPage.getEditSaveButton();
-            const hasNameInput = await hotelNameInput.isVisible().catch(() => false);
-            if (!hasNameInput) {
-                // If this build uses a side-panel variant, dialog visibility is enough for this validation check.
-                const hasDialog = await manageHotelsPage.getEditDialogHeading().isVisible().catch(() => false);
-                expect(hasDialog).toBeTruthy();
-                return;
-            }
+            await expect(hotelNameInput).toBeVisible();
 
             await hotelNameInput.clear();
-            await saveButton.click().catch(() => undefined);
+            await manageHotelsPage.getEditSaveButton().click();
 
-            const saveDisabled = await saveButton.isDisabled().catch(() => false);
-            const hasError = await manageHotelsPage.getInlineValidationError().isVisible().catch(() => false);
-            const nameValue = await hotelNameInput.inputValue().catch(() => '');
-
-            // Valid behavior: save blocked OR inline error OR name remains empty and not submitted.
-            expect(saveDisabled || hasError || nameValue.trim().length === 0).toBeTruthy();
+            await expectSaveWasBlocked(manageHotelsPage);
+            await expect(hotelNameInput).toHaveValue('');
         });
     });
 
@@ -130,26 +92,25 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0305 = Verify Edit Hotel Name field accepts valid updates and enforces length cap
     // Priority   = High
     // =========================================
-    test('TC_NO_0305: Verify Edit Hotel Name field accepts valid updates and enforces length cap', async ({ page }) => {
-        await test.step('Validate Hotel Name edit input behavior', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0305: Verify Edit Hotel Name field accepts valid updates and enforces length cap', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
+        await step('Validate Hotel Name edit input behavior', async () => {
             const hotelNameInput = manageHotelsPage.getEditHotelNameInput();
-            const hasNameInput = await hotelNameInput.isVisible().catch(() => false);
-            if (!hasNameInput) {
-                await expect(manageHotelsPage.getEditDialogHeading()).toBeVisible();
-                return;
-            }
+            await expect(hotelNameInput).toBeVisible();
 
             const validName = 'QA Edit Hotel Name';
             await hotelNameInput.fill(validName);
             await expect(hotelNameInput).toHaveValue(validName);
 
+            // Type past any plausible cap and require the field to have truncated it. A field with
+            // no cap at all keeps all 301 characters and now fails here, which is the point.
             const longName = `H${'a'.repeat(300)}`;
             await hotelNameInput.fill(longName);
-            const stored = await hotelNameInput.inputValue().catch(() => '');
-            expect(stored.length <= 300).toBeTruthy();
+            const stored = await hotelNameInput.inputValue();
+            expect(stored.length).toBeLessThan(longName.length);
         });
     });
 
@@ -157,26 +118,20 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0306 = Verify Edit City field validation when value is cleared
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0306: Verify Edit City field validation when value is cleared', async ({ page }) => {
-        await test.step('Clear city and verify save is blocked or validation appears', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0306: Verify Edit City field validation when value is cleared', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
+        await step('Clear city and verify the save is rejected', async () => {
             const cityInput = manageHotelsPage.getEditCityInput();
-            const saveButton = manageHotelsPage.getEditSaveButton();
-            const hasCity = await cityInput.isVisible().catch(() => false);
-            if (!hasCity) {
-                await expect(manageHotelsPage.getEditDialogHeading()).toBeVisible();
-                return;
-            }
+            await expect(cityInput).toBeVisible();
 
             await cityInput.clear();
-            await saveButton.click().catch(() => undefined);
+            await manageHotelsPage.getEditSaveButton().click();
 
-            const saveDisabled = await saveButton.isDisabled().catch(() => false);
-            const hasError = await manageHotelsPage.getInlineValidationError().isVisible().catch(() => false);
-            const cityValue = await cityInput.inputValue().catch(() => '');
-            expect(saveDisabled || hasError || cityValue.trim().length === 0).toBeTruthy();
+            await expectSaveWasBlocked(manageHotelsPage);
+            await expect(cityInput).toHaveValue('');
         });
     });
 
@@ -184,25 +139,19 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0307 = Verify Edit Email field rejects invalid email format
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0307: Verify Edit Email field rejects invalid email format', async ({ page }) => {
-        await test.step('Set invalid email and verify validation behavior', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0307: Verify Edit Email field rejects invalid email format', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
-            const emailInput = await getVisibleInputByLabel(page, /Email/i);
-            if (!emailInput) {
-                await expect(manageHotelsPage.getEditDialogHeading()).toBeVisible();
-                return;
-            }
+        await step('Set invalid email and verify the save is rejected', async () => {
+            const emailInput = getDialogInputByLabel(manageHotelsPage, /Email/i);
+            await expect(emailInput).toBeVisible();
 
-            const saveButton = manageHotelsPage.getEditSaveButton();
             await emailInput.fill('invalid-email-format');
-            await saveButton.click().catch(() => undefined);
+            await manageHotelsPage.getEditSaveButton().click();
 
-            const saveDisabled = await saveButton.isDisabled().catch(() => false);
-            const hasError = await manageHotelsPage.getInlineValidationError().isVisible().catch(() => false);
-            const value = await emailInput.inputValue().catch(() => '');
-            expect(saveDisabled || hasError || !value.includes('@')).toBeTruthy();
+            await expectSaveWasBlocked(manageHotelsPage);
         });
     });
 
@@ -210,25 +159,19 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0308 = Verify Edit Phone field rejects alphabetic input
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0308: Verify Edit Phone field rejects alphabetic input', async ({ page }) => {
-        await test.step('Set invalid phone text and verify validation behavior', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0308: Verify Edit Phone field rejects alphabetic input', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
-            const phoneInput = await getVisibleInputByLabel(page, /Phone|Mobile|Contact Number/i);
-            if (!phoneInput) {
-                await expect(manageHotelsPage.getEditDialogHeading()).toBeVisible();
-                return;
-            }
+        await step('Set invalid phone text and verify the save is rejected', async () => {
+            const phoneInput = getDialogInputByLabel(manageHotelsPage, /Phone|Mobile|Contact Number/i);
+            await expect(phoneInput).toBeVisible();
 
-            const saveButton = manageHotelsPage.getEditSaveButton();
             await phoneInput.fill('abcdef');
-            await saveButton.click().catch(() => undefined);
+            await manageHotelsPage.getEditSaveButton().click();
 
-            const saveDisabled = await saveButton.isDisabled().catch(() => false);
-            const hasError = await manageHotelsPage.getInlineValidationError().isVisible().catch(() => false);
-            const value = await phoneInput.inputValue().catch(() => '');
-            expect(saveDisabled || hasError || /[a-zA-Z]/.test(value)).toBeTruthy();
+            await expectSaveWasBlocked(manageHotelsPage);
         });
     });
 
@@ -236,25 +179,19 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0309 = Verify Edit Website field rejects invalid URL format
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0309: Verify Edit Website field rejects invalid URL format', async ({ page }) => {
-        await test.step('Set invalid website URL and verify validation behavior', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0309: Verify Edit Website field rejects invalid URL format', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
-            const websiteInput = await getVisibleInputByLabel(page, /Website|URL/i);
-            if (!websiteInput) {
-                await expect(manageHotelsPage.getEditDialogHeading()).toBeVisible();
-                return;
-            }
+        await step('Set invalid website URL and verify the save is rejected', async () => {
+            const websiteInput = getDialogInputByLabel(manageHotelsPage, /Website|URL/i);
+            await expect(websiteInput).toBeVisible();
 
-            const saveButton = manageHotelsPage.getEditSaveButton();
             await websiteInput.fill('not-a-valid-url');
-            await saveButton.click().catch(() => undefined);
+            await manageHotelsPage.getEditSaveButton().click();
 
-            const saveDisabled = await saveButton.isDisabled().catch(() => false);
-            const hasError = await manageHotelsPage.getInlineValidationError().isVisible().catch(() => false);
-            const value = await websiteInput.inputValue().catch(() => '');
-            expect(saveDisabled || hasError || !/^https?:\/\//i.test(value)).toBeTruthy();
+            await expectSaveWasBlocked(manageHotelsPage);
         });
     });
 
@@ -262,34 +199,19 @@ test.describe('Manage Hotels - Edit Validation Tests', () => {
     // TC_NO_0310 = Verify Edit form can be closed without applying invalid changes
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0310: Verify Edit form can be closed without applying invalid changes', async ({ page }) => {
-        await test.step('Open and close edit form safely using cancel/close control', async () => {
-            const canEdit = await openEditFormOrAssertAccess(page, manageHotelsPage);
-            if (!canEdit) return;
+    test('TC_NO_0310: Verify Edit form can be closed without applying invalid changes', async ({ page, manageHotelsPage }) => {
+        await step('Open edit form from first available row', async () => {
+            await openEditForm(page, manageHotelsPage);
+        });
 
-            const dialog = page.locator('[role="dialog"], [data-state="open"]').first();
-            const cancelButton = dialog.getByRole('button', { name: /Cancel|Close/i }).first();
-            const iconCloseButton = dialog.locator('button').filter({ hasText: /Ã—|x/i }).first();
-            const hasCancel = await cancelButton.isVisible().catch(() => false);
-            const hasIconClose = await iconCloseButton.isVisible().catch(() => false);
-
-            if (hasCancel) {
-                await cancelButton.click();
-            } else if (hasIconClose) {
-                await iconCloseButton.click();
-            } else {
-                await page.keyboard.press('Escape').catch(() => undefined);
-            }
-
-            // Retry with Escape if modal is still open after first close attempt.
-            const stillOpen = await dialog.isVisible().catch(() => false);
-            if (stillOpen) {
-                await page.keyboard.press('Escape').catch(() => undefined);
-            }
-
+        await step('Close the edit form via its Cancel control', async () => {
+            const dialog = manageHotelsPage.getEditDialogContainer();
+            await dialog.getByRole('button', { name: /Cancel|Close/i }).first().click();
             await expect(dialog).not.toBeVisible();
+        });
+
+        await step('Verify the list is still shown', async () => {
             await expect(page).toHaveURL(/\/backoffice\/manage-hotels/);
         });
     });
 });
-

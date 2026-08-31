@@ -8,14 +8,26 @@ import { Page, Locator } from '@playwright/test';
 export class HotelDashboardPage {
     private page: Page;
 
-    private avatarButton: Locator;
-    private logoutMenuItem: Locator;
+    readonly avatarButton: Locator;
+    readonly logoutMenuItem: Locator;
+    readonly changePasswordMenuItem: Locator;
+    readonly websiteMenuButton: Locator;
+    readonly websiteStudioSubmenuLink: Locator;
+    readonly websiteBuilderSubmenuLink: Locator;
+    readonly blogSubmenuLink: Locator;
 
     constructor(page: Page) {
         this.page = page;
 
         this.avatarButton = page.locator('button[aria-haspopup="menu"]').filter({ hasText: 'AU' });
         this.logoutMenuItem = page.getByRole('menuitem', { name: /Logout/i });
+        this.changePasswordMenuItem = page.getByRole('menuitem', { name: /Change Password/i });
+        // The sidebar "Website" item is a collapsible group (button, not a link) that expands
+        // to reveal Website Studio / Website Builder / Blog sub-links.
+        this.websiteMenuButton = page.locator('button[data-sidebar="menu-button"]').filter({ hasText: 'Website' });
+        this.websiteStudioSubmenuLink = page.getByRole('link', { name: /^Website Studio$/i });
+        this.websiteBuilderSubmenuLink = page.getByRole('link', { name: /^Website Builder$/i });
+        this.blogSubmenuLink = page.getByRole('link', { name: /^Blog$/i });
     }
 
     async openAccountMenu() {
@@ -27,6 +39,24 @@ export class HotelDashboardPage {
         await this.logoutMenuItem.click();
     }
 
-    getAvatarButton() { return this.avatarButton; }
-    getLogoutMenuItem() { return this.logoutMenuItem; }
+    async openChangePassword() {
+        await this.openAccountMenu();
+        await this.changePasswordMenuItem.click();
+    }
+
+    async openWebsiteStudio() {
+        await this.websiteMenuButton.click();
+        await this.websiteStudioSubmenuLink.click();
+    }
+
+    async openWebsiteBuilder() {
+        await this.websiteMenuButton.click();
+        await this.websiteBuilderSubmenuLink.click();
+    }
+
+    async openBlog() {
+        await this.websiteMenuButton.click();
+        await this.blogSubmenuLink.click();
+    }
+
 }

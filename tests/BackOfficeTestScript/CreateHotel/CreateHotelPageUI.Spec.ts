@@ -14,11 +14,11 @@ test.describe('Create Hotel - UI Tests', () => {
         await navigateToEmptyFormViaExistingTenant(page, ctx);
     });
 
-    // ========== TC_NO_0137 =====================
-    // TC_NO_0137 = Verify Country field/dropdown is visible and interactive
+    // ========== TC_NO_0650 =====================
+    // TC_NO_0650 = Verify Country field/dropdown is visible and interactive
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0137: Verify Country field/dropdown is visible and interactive', async ({ page }) => {
+    test('TC_NO_0650: Verify Country field/dropdown is visible and interactive', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await expect(ctx.hotelOnboarding.getCountryInput()).toBeVisible();
@@ -28,11 +28,11 @@ test.describe('Create Hotel - UI Tests', () => {
         expect(optionVisible).toBeTruthy();
     });
 
-    // ========== TC_NO_0143 =====================
-    // TC_NO_0143 = Verify Timezone dropdown is visible on the Hotel Onboarding Form
+    // ========== TC_NO_0651 =====================
+    // TC_NO_0651 = Verify Timezone dropdown is visible on the Hotel Onboarding Form
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0143: Verify Timezone dropdown is visible on the Hotel Onboarding Form', async ({ page }) => {
+    test('TC_NO_0651: Verify Timezone dropdown is visible on the Hotel Onboarding Form', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await expect(ctx.hotelOnboarding.getTimezoneSelect()).toBeVisible();
@@ -62,11 +62,11 @@ test.describe('Create Hotel - Tenant Search/Create UI Tests', () => {
         await expect(page).toHaveURL(/\/backoffice\/create-hotel/);
     });
 
-    // ========== TC_NO_0329 =====================
-    // TC_NO_0329 = Verify Search Tenant section elements are visible on Create Hotel page
+    // ========== TC_NO_0652 =====================
+    // TC_NO_0652 = Verify Search Tenant section elements are visible on Create Hotel page
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0329: Verify Search Tenant section elements are visible on Create Hotel page', async ({ page }) => {
+    test('TC_NO_0652: Verify Search Tenant section elements are visible on Create Hotel page', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await expect(ctx.createHotelPage.getPageHeading()).toBeVisible();
@@ -78,11 +78,11 @@ test.describe('Create Hotel - Tenant Search/Create UI Tests', () => {
         await expect(ctx.createHotelPage.getSupportText()).toBeVisible();
     });
 
-    // ========== TC_NO_0330 =====================
-    // TC_NO_0330 = Verify Create New Tenant form fields and actions are visible
+    // ========== TC_NO_0653 =====================
+    // TC_NO_0653 = Verify Create New Tenant form fields and actions are visible
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0330: Verify Create New Tenant form fields and actions are visible', async ({ page }) => {
+    test('TC_NO_0653: Verify Create New Tenant form fields and actions are visible', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.clickCreateNewTenant();
@@ -97,11 +97,11 @@ test.describe('Create Hotel - Tenant Search/Create UI Tests', () => {
         await expect(ctx.createHotelPage.getCreateTenantButton()).toBeVisible();
     });
 
-    // ========== TC_NO_0345 =====================
-    // TC_NO_0345 = Verify Search Hotel step UI elements are visible after tenant selection
+    // ========== TC_NO_0654 =====================
+    // TC_NO_0654 = Verify Search Hotel step UI elements are visible after tenant selection
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0345: Verify Search Hotel step UI elements are visible after tenant selection', async ({ page }) => {
+    test('TC_NO_0654: Verify Search Hotel step UI elements are visible after tenant selection', async ({ page }) => {
         const ctx = buildCreateHotelContext(page);
 
         await ctx.createHotelPage.searchTenant(EXISTING_TENANT);
@@ -129,11 +129,11 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) UI Tests', () => {
         await expect(hotelSearchPage.getSearchInput()).toBeVisible();
     });
 
-    // ========== TC_NO_0129 =====================
-    // TC_NO_0129 = Verify Hotel Search page is displayed with all required elements
+    // ========== TC_NO_0655 =====================
+    // TC_NO_0655 = Verify Hotel Search page is displayed with all required elements
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0129: Verify Hotel Search page is displayed with all required elements', async ({ page }) => {
+    test('TC_NO_0655: Verify Hotel Search page is displayed with all required elements', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
 
         await expect(hotelSearchPage.getPageHeading()).toBeVisible();
@@ -142,31 +142,31 @@ test.describe('Create Hotel - Hotel Search (Hotel Login) UI Tests', () => {
         await expect(hotelSearchPage.getBackButton()).toBeVisible();
     });
 
-    // ========== TC_NO_0130 =====================
-    // TC_NO_0130 = Verify search input has correct placeholder text
+    // ========== TC_NO_0656 =====================
+    // TC_NO_0656 = Verify search input has correct placeholder text
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0130: Verify search input has correct placeholder text', async ({ page }) => {
+    test('TC_NO_0656: Verify search input has correct placeholder text', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await expect(hotelSearchPage.getSearchInput()).toHaveAttribute('placeholder', 'Search by name, code, or city...');
     });
 
-    // ========== TC_NO_0131 =====================
-    // TC_NO_0131 = Verify search input is enabled and accepts user input
+    // ========== TC_NO_0657 =====================
+    // TC_NO_0657 = Verify search input is enabled and accepts user input
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0131: Verify search input is enabled and accepts user input', async ({ page }) => {
+    test('TC_NO_0657: Verify search input is enabled and accepts user input', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await hotelSearchPage.getSearchInput().click();
         await hotelSearchPage.getSearchInput().fill('a');
         await expect(hotelSearchPage.getSearchInput()).toHaveValue('a');
     });
 
-    // ========== TC_NO_0132 =====================
-    // TC_NO_0132 = Verify page subtext reads
+    // ========== TC_NO_0658 =====================
+    // TC_NO_0658 = Verify page subtext reads
     // Priority   = Medium
     // =========================================
-    test('TC_NO_0132: Verify page subtext reads "Search and click on a hotel to login instantly"', async ({ page }) => {
+    test('TC_NO_0658: Verify page subtext reads "Search and click on a hotel to login instantly"', async ({ page }) => {
         const hotelSearchPage = new CreateHotelMasterPage(page).hotelSearch;
         await expect(hotelSearchPage.getPageSubtext()).toContainText('Search and click on a hotel to login instantly');
     });
