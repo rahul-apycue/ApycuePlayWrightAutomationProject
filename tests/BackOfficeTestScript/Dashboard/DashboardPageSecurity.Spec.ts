@@ -1,4 +1,5 @@
 import { test, expect } from '../shared/fixtures';
+import { DashboardPage } from '../../../pages/BackOfficePages/Dashboard/DashboardPage';
 import { step } from '../../shared/step-logger';
 
 test.describe('Dashboard Page', () => {
